@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二维码溯源查询 · 祈瑞溯源管理系统</title>
+<style>
+:root{
+  --primary:#3b7dd8;
+  --primary-dark:#2f6dc4;
+  --primary-soft:#eaf2fd;
+  --sidebar:#2b3d52;
+  --text:#2b3644;
+  --text-2:#5b6a7d;
+  --muted:#8b98a9;
+  --line:#e7edf4;
+  --bg:#f1f4f9;
+  --ok:#12805a;
+  --warn:#a8690a;
+  --danger:#c04a41;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+::selection{background:rgba(59,125,216,.18)}
+
+/* ---------- shell ---------- */
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:206px;z-index:30;
+  background:linear-gradient(180deg,#2f4257 0%,#2b3d52 42%,#243347 100%);
+  color:#b6c4d4;display:flex;flex-direction:column;
+}
+.side-logo{
+  height:52px;display:flex;align-items:center;gap:9px;padding:0 16px;
+  color:#fff;font-weight:600;letter-spacing:.4px;font-size:14px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.logo-mark{
+  width:23px;height:23px;border-radius:6px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#6aa4f2,#3b7dd8);font-size:11px;font-weight:700;
+  box-shadow:0 2px 8px rgba(59,125,216,.5);
+}
+.side-nav{padding:12px 0;overflow-y:auto;flex:1}
+.side-group{margin-bottom:4px}
+.side-item{display:flex;align-items:center;gap:9px;height:38px;padding:0 16px;color:#c3cfdd;font-size:13px}
+.side-item i{font-style:normal;font-size:13px;opacity:.75;width:14px;text-align:center}
+.side-sub{padding:2px 0 6px}
+.side-link{
+  display:block;height:34px;line-height:34px;padding-left:39px;font-size:12.5px;
+  color:#93a4b8;cursor:pointer;border-left:3px solid transparent;transition:.15s;
+}
+.side-link:hover{color:#fff;background:rgba(255,255,255,.05)}
+.side-link.active{
+  color:#fff;background:linear-gradient(90deg,rgba(59,125,216,.34),rgba(59,125,216,.06));
+  border-left-color:#5b9bf0;
+}
+.side-foot{padding:10px 16px;font-size:11px;color:#6f8095;border-top:1px solid rgba(255,255,255,.06)}
+.main{margin-left:206px;min-height:100%;display:flex;flex-direction:column}
+
+/* ---------- topbar ---------- */
+.topbar{
+  height:52px;display:flex;align-items:center;gap:16px;padding:0 20px;
+  background:linear-gradient(90deg,#3568b8,#3b7dd8 55%,#3f86e0);
+  color:#fff;position:sticky;top:0;z-index:20;
+  box-shadow:0 2px 10px rgba(28,60,110,.18);
+}
+.topbar .sys{font-size:14.5px;font-weight:600;letter-spacing:.6px}
+.topbar .crumb-inline{font-size:12px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:7px}
+.topbar .crumb-inline span{color:#fff;font-weight:500}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:12.5px;color:rgba(255,255,255,.86)}
+.top-right .bell{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-size:12px}
+.avatar{width:26px;height:26px;border-radius:50%;background:#e8f1fd;color:#2f6dc4;display:grid;place-items:center;font-size:11px;font-weight:700}
+.acc-select{
+  height:26px;padding:0 6px;border-radius:4px;border:1px solid rgba(255,255,255,.34);
+  background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;cursor:pointer;
+}
+.acc-select option{color:#2b3644}
+
+/* ---------- page ---------- */
+.page{flex:1;padding:16px 20px 26px;max-width:1680px;width:100%}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-bottom:12px}
+.crumb b{color:var(--text-2);font-weight:500}
+.crumb .sep{color:#c3cfdd}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;animation:panelIn .4s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- filter ---------- */
+.filter{padding:16px 19px 6px}
+.filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}
+.field{display:flex;align-items:center;min-width:0}
+.pick-btn{
+  height:32px;width:100%;min-width:0;display:flex;align-items:center;gap:6px;
+  padding:0 9px;border:1px solid #dfe6ef;border-radius:5px;background:#fff;
+  text-align:left;cursor:pointer;transition:.15s;overflow:hidden;
+}
+.pick-btn:hover{border-color:#c3d3e6}
+.pick-btn .arrow{margin-left:auto;color:var(--muted);font-size:9px}
+.pick-btn .val{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-btn .val.ph{color:#b3becd}
+.tree-box{border:1px solid #eef3f9;border-radius:7px;padding:6px;background:#fcfdff}
+.tree-box .tree-node{border-radius:5px}
+.field > label{flex:0 0 86px;text-align:right;padding-right:10px;color:var(--text-2);font-size:12.5px;white-space:nowrap}
+.inp{height:32px;width:100%;min-width:0;padding:0 10px;background:#fff;border:1px solid #dfe6ef;border-radius:5px;transition:.15s}
+.inp::placeholder{color:#b3becd}
+.inp:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,125,216,.12)}
+select.inp{padding-right:6px;cursor:pointer}
+.filter-actions{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  padding:10px 0 12px;margin-top:4px;border-top:1px dashed #eef2f8;
+}
+.btn{
+  height:32px;padding:0 15px;border-radius:5px;border:1px solid #dfe6ef;background:#fff;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:.15s;
+}
+.btn:hover{border-color:#bfd1e7;color:var(--primary-dark)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff}
+.btn-sm{height:28px;padding:0 11px;font-size:12px}
+.hint{margin-right:auto;color:var(--muted);font-size:12px}
+.hint b{color:var(--text-2);font-weight:500}
+
+/* multi select */
+.multi{position:relative;width:100%}
+.multi-btn{
+  height:32px;width:100%;display:flex;align-items:center;gap:5px;padding:0 9px;
+  border:1px solid #dfe6ef;border-radius:5px;background:#fff;cursor:pointer;overflow:hidden;transition:.15s;
+}
+.multi-btn:hover{border-color:#c3d3e6}
+.multi-btn.open{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,125,216,.12)}
+.multi-btn .ph{color:#b3becd}
+.chips{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}
+.chip{background:var(--primary-soft);color:var(--primary-dark);border-radius:3px;padding:1px 6px;font-size:11.5px;white-space:nowrap}
+.multi-btn .arrow{margin-left:auto;color:var(--muted);font-size:9px}
+.pop{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:45;background:#fff;
+  border:1px solid var(--line);border-radius:8px;padding:5px;
+  box-shadow:0 14px 34px rgba(23,43,77,.16);display:none;
+}
+.pop.open{display:block;animation:popIn .16s ease both}
+@keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pop label{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;font-size:12.5px;cursor:pointer;color:var(--text)}
+.pop label:hover{background:#f5f8fc}
+.pop label span{margin-left:auto;font-size:11px;color:var(--muted)}
+.pop input{accent-color:var(--primary);margin:0}
+
+/* reverse lookup banner */
+.lookup{
+  display:none;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px;padding:9px 13px;
+  background:linear-gradient(90deg,#f2f8ff,#fbfdff);border:1px solid #dcebfa;border-radius:7px;
+  font-size:12px;color:var(--text-2);
+}
+.lookup.show{display:flex;animation:popIn .2s ease both}
+.lookup .k{color:var(--muted)}
+.lookup b{font-family:var(--mono);color:var(--text);font-weight:500}
+.lookup .arrow{color:#9fb6cf}
+.lookup .close-lk{
+  margin-left:auto;border:0;background:transparent;color:var(--primary-dark);
+  cursor:pointer;font-size:12px;padding:0;white-space:nowrap;
+}
+.lookup .lk-hint{font-size:12px;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.lookup .lk-ok{background:#e6f6ef;color:#12805a}
+.lookup .lk-half{background:#fdf2e2;color:#a8690a}
+.lookup .lk-none{background:#f3f5f8;color:#7a8798}
+
+/* ---------- table ---------- */
+.bar{display:flex;align-items:center;gap:10px;padding:11px 19px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.2px}
+.bar .count{color:var(--muted);font-size:12px}
+.bar .bar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.spec-chip{
+  display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:13px;
+  background:#f5f8fd;border:1px solid #e5edf8;font-size:11.5px;color:var(--text-2);
+}
+.spec-chip b{font-weight:500;color:var(--text)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:1270px}
+thead th{
+  background:#f7f9fc;color:var(--text-2);font-weight:500;font-size:12px;
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+tbody td{padding:10px 12px;border-bottom:1px solid #f1f5fa;vertical-align:middle}
+tbody tr.box-row:hover{background:#f8fbff}
+.code{font-family:var(--mono);font-size:12.5px;color:#22303f;letter-spacing:.1px;white-space:nowrap}
+.code.empty{color:#b3becd}
+td .tag{margin-top:0}
+.pname{display:block;color:var(--text)}
+.pname.empty{color:#a9b5c4;font-style:italic}
+.gid{font-family:var(--mono);font-size:11.5px;color:var(--text-2);white-space:nowrap}
+.place{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.scans{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--text-2)}
+.ops{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ops .sep{width:1px;height:11px;background:#e3eaf3}
+.link{color:var(--primary-dark);cursor:pointer;font-size:12.5px;background:none;border:0;padding:0}
+.link:hover{text-decoration:underline}
+
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:3px;font-size:11.5px;line-height:1;white-space:nowrap}
+.tag-blue{background:#e8f1fd;color:#2f6dc4}
+.tag-green{background:#e6f6ef;color:#12805a}
+.tag-amber{background:#fdf2e2;color:#a8690a}
+.tag-red{background:#fdecea;color:#c04a41}
+.tag-gray{background:#f0f3f8;color:#73839a}
+.tag-line{background:#fff;border:1px solid #dfe6ef;color:var(--text-2)}
+
+/* 树状场所选择 */
+.tree-pop{padding:4px;max-height:260px;overflow:auto}
+.tree-node{
+  display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;
+  font-size:12.5px;cursor:pointer;color:var(--text);white-space:nowrap;
+}
+.tree-node:hover{background:#f5f8fc}
+.tree-node.parent{font-weight:500;background:#fafcff;color:var(--text)}
+.tree-node.child{padding-left:28px;color:var(--text-2)}
+.tree-node.child:hover{color:var(--text)}
+.tree-node input{accent-color:var(--primary);margin:0}
+.tree-node .caretT{font-size:9px;color:#b3c0d0;width:9px;text-align:center}
+.tree-node .cnt{margin-left:auto;font-size:11px;color:var(--muted)}
+.tree-node.on{background:var(--primary-soft);color:var(--primary-dark)}
+.tree-node .tick{margin-left:auto;color:var(--primary);font-size:11px}
+
+/* 流转层级切换 */
+.no-product{
+  border:1px solid var(--line);border-radius:7px;padding:14px 16px;
+  color:var(--muted);font-size:12.5px;background:#fcfdff;margin-bottom:16px;
+}
+.lv-pick{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.lv-pick label{font-size:12.5px;color:var(--text-2)}
+.seal-line{font-size:12.5px;color:var(--text-2);padding:11px 13px;background:#f8fafd;border:1px solid #edf2f9;border-radius:7px}
+.seal-line b{font-family:var(--mono);color:var(--text);font-weight:500;margin-left:4px}
+.lv-tabs{display:flex;gap:6px;margin-top:12px}
+.lv{
+  height:28px;padding:0 14px;border-radius:5px;border:1px solid #e3eaf3;background:#fff;
+  font-size:12.5px;color:var(--text-2);cursor:pointer;transition:.15s;
+}
+.lv:hover{border-color:#bfd1e7;color:var(--primary-dark)}
+.lv.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* 小条包装码列（有则固定 2 条） */
+.strip-cell{display:flex;flex-direction:column;gap:2px}
+.strip-cell .code{font-size:12px;line-height:1.45}
+.strip-cell .code + .code{color:#3d4c5e}
+
+/* ---------- pagination ---------- */
+.pager{display:flex;align-items:center;gap:6px;padding:12px 19px;flex-wrap:wrap}
+.pager .pg{
+  min-width:29px;height:29px;padding:0 8px;border:1px solid #e3eaf3;background:#fff;
+  border-radius:4px;font-size:12.5px;color:var(--text-2);cursor:pointer;transition:.15s;
+}
+.pager .pg:hover{border-color:var(--primary);color:var(--primary-dark)}
+.pager .pg.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pager .pg[disabled]{color:#c3ccd8;cursor:not-allowed;border-color:#eef2f8}
+.pager .total{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}
+.pager select{height:29px;border:1px solid #e3eaf3;border-radius:4px;padding:0 4px;background:#fff}
+.empty{padding:62px 0;text-align:center;color:var(--muted)}
+.empty b{display:block;font-size:13px;color:var(--text-2);font-weight:500;margin-bottom:5px}
+
+/* ---------- overlay / drawer ---------- */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(21,36,56,.36);opacity:0;pointer-events:none;transition:opacity .24s ease}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:60;width:620px;max-width:95vw;
+  background:#fff;display:flex;flex-direction:column;
+  transform:translateX(103%);transition:transform .34s cubic-bezier(.22,.8,.25,1);
+  box-shadow:-24px 0 60px rgba(18,32,50,.2);
+}
+.drawer.show{transform:none}
+.drawer-head{padding:15px 22px 13px;border-bottom:1px solid var(--line)}
+.drawer-head .row1{display:flex;align-items:center;gap:10px}
+.drawer-head h3{margin:0;font-size:15px;font-weight:600;letter-spacing:.3px}
+.drawer-head .sub{margin-top:7px;font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.drawer-head .sub b{color:var(--text);font-weight:500}
+.close{
+  margin-left:auto;width:28px;height:28px;border:0;background:#f4f7fb;border-radius:6px;
+  color:#7b8794;font-size:14px;cursor:pointer;line-height:1;transition:.15s;
+}
+.close:hover{background:#e9eef6;color:var(--text)}
+.drawer-body{flex:1;overflow-y:auto;padding:16px 22px 22px}
+.drawer-body::-webkit-scrollbar{width:8px}
+.drawer-body::-webkit-scrollbar-thumb{background:#dbe4ef;border-radius:4px}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text);margin:0 0 10px;letter-spacing:.3px}
+.sec-title:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--primary)}
+.info-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;font-size:12.5px;
+  padding:11px 13px;background:#f8fafd;border:1px solid #edf2f9;border-radius:7px;
+}
+.info-grid div{display:flex;gap:9px;min-width:0}
+.info-grid span{color:var(--muted);flex:0 0 64px}
+.info-grid b{font-weight:500;color:var(--text);font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info-grid b.txt{font-family:inherit}
+.route{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:11px}
+.route .stop{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:5px;
+  background:#fff;border:1px solid #e3ecf7;color:var(--text-2);
+}
+.route .stop i{width:5px;height:5px;border-radius:50%;background:#b9c9db;font-style:normal}
+.route .stop.now{background:var(--primary-soft);border-color:#cfe0f8;color:var(--primary-dark)}
+.route .stop.now i{background:var(--primary)}
+.rule{
+  margin:14px 0 14px;padding:9px 12px;font-size:11.5px;color:#6b7f96;background:#f7fafd;
+  border:1px solid #e9f0f9;border-radius:6px;line-height:1.6;
+}
+.tl{position:relative;padding-left:0}
+.tl:before{display:none}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-item:last-child{margin-bottom:0}
+.tl-item:before{display:none}
+.tl-item.first:before{display:none}
+.tl-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-head h4{margin:0;font-size:13px;font-weight:600}
+.tl-time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.kv{
+  margin-top:7px;display:grid;grid-template-columns:86px 1fr;gap:7px 12px;
+  padding:10px 12px;background:#fafcfe;border:1px solid #eef3f9;border-radius:6px;font-size:12.5px;
+}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--text)}
+.kv dd.mono{font-family:var(--mono);font-size:12px}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;left:50%;top:50%;z-index:70;width:780px;max-width:94vw;background:#fff;
+  border-radius:10px;overflow:hidden;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;
+  transition:transform .24s cubic-bezier(.22,.8,.25,1),opacity .2s ease;
+  box-shadow:0 32px 80px rgba(18,32,50,.28);
+}
+.modal.show{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.modal.narrow{width:520px}
+.modal-head{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{margin:0;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.modal-head h3:before{content:"";width:3px;height:14px;border-radius:2px;background:var(--primary)}
+.modal-head .sub{font-size:11.5px;color:var(--muted)}
+.modal-body{padding:16px 20px 18px;max-height:72vh;overflow:auto}
+.modal-foot{padding:11px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}
+.code-line{
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:9px 12px;
+  background:#f8fafd;border:1px solid #edf2f9;border-radius:7px;font-size:11.5px;color:var(--muted);
+}
+.code-line b{font-family:var(--mono);font-size:12px;color:var(--text);font-weight:500}
+.code-line .k{color:var(--muted)}
+.scan-table{width:100%;border-collapse:separate;border-spacing:0;min-width:0}
+.scan-table thead th{background:#f7f9fc;padding:9px 12px;font-weight:500;color:var(--text-2)}
+.scan-table tbody td{padding:10px 12px;border-bottom:1px solid #f2f6fb}
+.scan-table tbody tr:last-child td{border-bottom:0}
+.scan-table .idx{color:var(--muted);width:52px}
+.scan-empty{padding:36px 0;text-align:center;color:var(--muted);font-size:12.5px}
+
+/* spec form */
+.form-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.form-row > label{flex:0 0 96px;text-align:right;color:var(--text-2);font-size:12.5px}
+.form-row .unit{font-size:12px;color:var(--muted);white-space:nowrap}
+.form-tip{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:4px;padding:10px 12px;background:#f8fafd;border:1px dashed #e3ecf7;border-radius:6px}
+
+/* modal pager */
+.m-pager{display:flex;align-items:center;gap:5px;margin-top:12px;flex-wrap:wrap}
+.m-pager .pg{
+  min-width:26px;height:26px;padding:0 7px;border:1px solid #e3eaf3;background:#fff;
+  border-radius:4px;font-size:12px;color:var(--text-2);cursor:pointer;
+}
+.m-pager .pg:hover{border-color:var(--primary);color:var(--primary-dark)}
+.m-pager .pg.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.m-pager .pg[disabled]{color:#c3ccd8;cursor:not-allowed;border-color:#eef2f8}
+.m-pager .total{margin-left:auto;color:var(--muted);font-size:11.5px}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);z-index:90;
+  background:#22303f;color:#fff;padding:9px 16px;border-radius:6px;font-size:12.5px;
+  opacity:0;pointer-events:none;transition:.24s;box-shadow:0 12px 30px rgba(18,32,50,.25);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1280px){ .filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="side-logo"><span class="logo-mark">QR</span>祈瑞溯源</div>
+  <nav class="side-nav">
+    <div class="side-group">
+      <div class="side-item"><i>▦</i>二维码</div>
+      <div class="side-sub">
+        <a class="side-link active">二维码溯源查询</a>
+        <a class="side-link">码包装关联</a>
+        <a class="side-link">包装规格配置</a>
+      </div>
+    </div>
+    <div class="side-group">
+      <div class="side-item"><i>⇄</i>流通业务</div>
+      <div class="side-sub">
+        <a class="side-link">出库发货</a>
+        <a class="side-link">库存管理</a>
+      </div>
+    </div>
+    <div class="side-group">
+      <div class="side-item"><i>⚙</i>基础配置</div>
+      <div class="side-sub">
+        <a class="side-link">场所管理</a>
+        <a class="side-link">商品管理</a>
+      </div>
+    </div>
+  </nav>
+  <div class="side-foot">v3.8.6 · 中台</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="sys">祈瑞溯源管理系统</div>
+    <div class="crumb-inline">二维码<span class="sep">/</span><span>二维码溯源查询</span></div>
+    <div class="top-right">
+      <span class="avatar" id="accAvatar">系</span>
+      <select class="acc-select" id="accSel">
+        <option value="0">系统管理员</option>
+        <option value="1">祈瑞</option>
+        <option value="2">健安</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="crumb">首页<span class="sep">/</span>二维码<span class="sep">/</span><b>二维码溯源查询</b></div>
+
+    <!-- 检索区 -->
+    <section class="panel filter">
+      <div class="filter-grid">
+        <div class="field">
+          <label>二维码流水号</label>
+          <input class="inp" id="f-code" placeholder="箱码 / 盒码 / 小条包装码">
+        </div>
+        <div class="field">
+          <label>商品</label>
+          <input class="inp" id="f-goods" placeholder="商品名称或商品ID">
+        </div>
+        <div class="field">
+          <label>生产批次</label>
+          <input class="inp" id="f-batch" placeholder="如 20261207B">
+        </div>
+        <div class="field">
+          <label>是否关联商品</label>
+          <select class="inp" id="f-link">
+            <option value="linked" selected="">是</option>
+            <option value="unlinked">否</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>当前场所</label>
+          <button class="pick-btn" id="placeBtn" type="button">
+            <span class="val ph" id="placeText">全部场所</span>
+            <span class="arrow">▼</span>
+          </button>
+          <div style="display:none"><div class="pop tree-pop" id="placePop"></div></div>
+        </div>
+        <div class="field">
+          <label>流经场所</label>
+          <button class="pick-btn" id="flowBtn" type="button">
+            <span class="val ph" id="flowText">不限</span>
+            <span class="arrow">▼</span>
+          </button>
+          <div style="display:none"><div class="pop tree-pop" id="flowPop"></div></div>
+        </div>
+      </div>
+      <div class="filter-actions">
+        
+        <button class="btn" id="btnReset">重置</button>
+        <button class="btn btn-primary" id="btnSearch">搜索</button>
+      </div>
+    </section>
+
+    <!-- 反查结果 -->
+    <div class="lookup" id="lookup"></div>
+
+    <!-- 列表 -->
+    <section class="panel" style="margin-top:14px">
+      <div class="table-wrap" data-ready="1">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:64px">序号</th>
+              <th style="width:144px">盒码</th>
+              <th style="width:144px">箱码</th>
+              <th style="width:138px">小条包装码</th>
+              <th style="width:120px">产品名称</th>
+              <th style="width:72px">产品规格</th>
+              <th style="width:96px">生产批次</th>
+              <th style="width:176px">商品ID</th>
+              <th style="width:112px">当前场所</th>
+              <th style="width:86px">扫码查询次数</th>
+              <th style="width:118px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="pager" id="pager"><button class="pg" data-page="0" disabled="">上一页</button><button class="pg on" data-page="1">1</button><button class="pg " data-page="2">2</button><button class="pg " data-page="3">3</button><button class="pg" data-page="2">下一页</button><div class="total">共 23 条<select id="sizeSel"><option value="10" selected="">10 条/页</option><option value="20">20 条/页</option><option value="30">30 条/页</option><option value="50">50 条/页</option></select></div></div>
+    </section>
+
+    
+  </div>
+</div>
+<!-- 流转信息 -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="row1">
+      <h3>流转信息</h3>
+      <button class="close" data-close="" type="button">✕</button>
+    </div>
+    <div class="sub">
+      <span>产品名称：<b id="d-product">—</b></span>
+      <span>产品规格：<b id="d-spec">—</b></span>
+    </div>
+    <div class="lv-tabs" id="d-tabs">
+      <button class="lv on" data-lv="box" type="button">盒码</button>
+      <button class="lv" data-lv="carton" type="button">箱码</button>
+      <button class="lv" data-lv="strip" type="button">小条包装码</button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div class="no-product" id="d-noprod" style="display:none">暂无产品信息</div>
+    <div class="lv-pick" id="d-pick" style="display:none">
+      <label>小条包装码</label>
+      <select class="inp" id="d-strip-sel" style="width:240px"></select>
+    </div>
+    <h4 class="sec-title">溯源信息</h4>
+    <div class="info-grid">
+      <div><span>防伪码</span><b id="d-seal">—</b></div>
+      <div id="d-batch-cell"><span>生产批次</span><b id="d-batch">—</b></div>
+    </div>
+    <div id="d-flow">
+      <h4 class="sec-title" style="margin-top:18px">流转记录</h4>
+      <div class="tl" id="d-tl"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- 查询记录 -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-head">
+    <h3>查询记录</h3>
+    <span class="sub" id="m-sub">HCAA0190303</span>
+    <button class="close" data-close="" type="button">✕</button>
+  </div>
+  <div class="modal-body" id="m-body"></div>
+  <div class="modal-foot">
+    <button class="btn" data-close="" type="button">关闭</button>
+  </div>
+</div>
+
+<!-- 包装规格配置 -->
+<div class="modal narrow" id="specModal" aria-hidden="true">
+  <div class="modal-head">
+    <h3>包装规格配置</h3>
+    <span class="sub">中台可配，保存后影响新关联的关系树</span>
+    <button class="close" data-close="" type="button">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-row">
+      <label>商品</label>
+      <select class="inp" id="sp-goods">
+        <option>复方感冒灵颗粒</option>
+        <option>阿莫西林胶囊</option>
+        <option>维生素C泡腾片</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>小条包装码</label>
+      <select class="inp" id="sp-strip" style="width:168px">
+        <option value="2">配置 2 条 / 盒</option>
+        <option value="0">不配置（最小单位为盒码）</option>
+      </select>
+      <span class="unit">配置后每盒固定 2 个小条包装码</span>
+    </div>
+    <div class="form-row">
+      <label>盒 / 箱</label>
+      <input class="inp" id="sp-box" type="number" min="1" max="40" value="3" style="width:110px">
+      <span class="unit">盒</span>
+    </div>
+    <div class="form-tip">
+      配置决定二维码层级：配置小条时固定 2 个小条包装码关联至同一盒码，盒码按每箱盒数聚合至箱码；查询入口支持任意层级流水号反查。
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" data-close="" type="button">取消</button>
+    <button class="btn btn-primary" id="btnSpecSave" type="button">保存</button>
+  </div>
+</div>
+
+<!-- 场所选择弹窗 -->
+<div class="modal narrow" id="placePick" aria-hidden="true">
+  <div class="modal-head">
+    <h3 id="pickTitle">选择当前场所</h3>
+    <span class="sub">先选择类型，再选择具体场所</span>
+    <button class="close" data-close="" type="button">✕</button>
+  </div>
+  <div class="modal-body"><div class="tree-box" id="pickTree"></div></div>
+  <div class="modal-foot">
+    <button class="btn" data-close="" type="button">取消</button>
+    <button class="btn btn-primary" id="pickOk" type="button">确定</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ---------------- 基础数据 ---------------- */
+const PLACE_TYPE = {
+  '祈瑞':'工厂','祈瑞华南厂':'工厂','深圳健安':'经销商','广州顺达':'经销商',
+  '深圳天虹':'商家','东莞永辉':'商家','天虹专柜':'线下场所','永辉专柜':'线下场所'
+};
+const PEOPLE = {
+  '祈瑞':'王工','祈瑞华南厂':'陈工','深圳健安':'王嘉铭','广州顺达':'刘经',
+  '深圳天虹':'李商','东莞永辉':'周超','天虹专柜':'张晓','永辉专柜':'赵敏'
+};
+
+/* 包装规格：中台可配，决定码层级数量；小条包装码配置后固定 2 条 */
+const PACK = {
+  '复方感冒灵颗粒':{strip:2, box:3, unit:'10g×9袋', text:'2 小条/盒 · 3 盒/箱'},
+  '复方感冒灵颗粒#5g×12袋':{strip:2, box:3, unit:'5g×12袋', text:'2 小条/盒 · 3 盒/箱'},
+  '阿莫西林胶囊':{strip:2, box:5, unit:'0.25g×24粒', text:'2 小条/盒 · 5 盒/箱'},
+  '维生素C泡腾片':{strip:0, box:2, unit:'1g×10片', text:'无小条码 · 2 盒/箱'}
+};
+/* 商品ID：同名不同规格的商品在系统中是两条独立商品，商品ID不同 */
+const GID = {
+  '复方感冒灵颗粒':'PB17963080789224000069',
+  '复方感冒灵颗粒#5g×12袋':'PB17963080789224000071',
+  '阿莫西林胶囊':'PB17963080789224000070',
+  '维生素C泡腾片':'PB17966223678930000070'
+};
+
+let SEQ = 0;
+function B(code, carton, scans, o){
+  SEQ++;
+  o = o || {};
+  const product = o.product === undefined ? '复方感冒灵颗粒' : o.product;
+  const packKey = o.packKey || product;
+  const pack = PACK[packKey];
+  const n = o.strips !== undefined ? o.strips : (pack ? pack.strip : 0);
+  const strips = o.stripCodes ? o.stripCodes.slice() : [];
+  if(!o.stripCodes){
+    for(let i = 0; i < n; i++) strips.push('T' + code.slice(1) + '0' + (i + 1));
+  }
+  return {
+    idx:SEQ, code:code, carton:carton, scans:scans, baseScans:scans, product:product,
+    strips:strips,
+    spec:pack ? pack.unit : '—',
+    packText:pack ? pack.text : '—',
+    batch:o.batch === undefined ? '20261207B' : o.batch,
+    gid:product ? (GID[packKey] || GID[product] || 'PB17963080789224000069') : null,
+    place:o.place === undefined ? '深圳健安' : o.place,
+    origin:o.origin || null,
+    steps:o.steps || null,
+    unbind:o.unbind || null,
+    scrap:!!o.scrap,
+    transit:o.transit || null,
+    linked:o.linked !== false
+  };
+}
+
+const BOXES = [
+  /* 未关联产品关系：①已做盒&小条关联 ②仅创建二维码 */
+  B('HCAA0190320','—',2,{product:null,place:null,batch:null,linked:false,strips:2}),
+  B('HCAA0190321','—',0,{product:null,place:null,batch:null,linked:false,strips:2}),
+  B('HCAA0190322','—',1,{product:null,place:null,batch:null,linked:false,strips:0}),
+  B('HCAA0190323','—',0,{product:null,place:null,batch:null,linked:false,strips:0}),
+  B('HCAA0190303','XCAA01501660',1,{place:'深圳健安'}),
+  B('HCAA0190304','XCAA01501660',0,{place:'深圳健安'}),
+  B('HCAA0190305','XCAA01501660',3,{place:'深圳健安'}),
+  B('HCAA0190306','XCAA01501661',0,{place:'广州顺达'}),
+  B('HCAA0190307','XCAA01501661',2,{place:'广州顺达'}),
+  B('HCAA0190308','XCAA01501661',1,{place:'广州顺达'}),
+  B('HCAA0190309','XCAA01501662',0,{place:'深圳天虹'}),
+  B('HCAA0190310','XCAA01501662',4,{place:'深圳天虹'}),
+  B('HCAA0190311','XCAA01501662',0,{place:'深圳天虹'}),
+  B('HCAA0190312','XCAA01501663',1,{place:'东莞永辉'}),
+  B('HCAA0190313','XCAA01501663',0,{place:'东莞永辉'}),
+  B('HCAA0190314','XCAA01501663',2,{place:'东莞永辉'}),
+  B('HCAA0190315','XCAA01501664',0,{place:'天虹专柜'}),
+  B('HCAA0190316','XCAA01501664',3,{place:'天虹专柜'}),
+  B('HCAA0190317','XCAA01501664',0,{place:'天虹专柜'}),
+  B('HCAA0190318','XCAA01501665',0,{place:'永辉专柜'}),
+  B('HCAA0190319','XCAA01501665',2,{place:'永辉专柜'}),
+  B('HCAA0190285','XCAA01501648',2,{product:'维生素C泡腾片',place:'深圳健安'}),
+  B('HCAA0190286','XCAA01501648',0,{product:'维生素C泡腾片',place:'深圳健安'}),
+  B('HCAA0190271','XCAA01501630',5,{product:'维生素C泡腾片',place:'深圳天虹'}),
+  B('HCAA0190272','XCAA01501630',1,{product:'维生素C泡腾片',place:'深圳天虹'}),
+  B('HCAA0190262','XCAA01501621',0,{product:'维生素C泡腾片',place:'天虹专柜'}),
+  B('HCAA0190263','XCAA01501621',2,{product:'维生素C泡腾片',place:'天虹专柜'}),
+  B('HCAA0190290','XCAA01501650',1,{product:'维生素C泡腾片',place:'祈瑞'}),
+  B('HCAA0190291','XCAA01501650',0,{product:'维生素C泡腾片',place:'祈瑞'}),
+  B('HCAA0190292','XCAA01501651',0,{product:'维生素C泡腾片',place:'祈瑞华南厂'}),
+  B('HCAA0190293','XCAA01501651',2,{product:'维生素C泡腾片',place:'祈瑞华南厂'}),
+  /* 工厂场景：已入库待出库 / 已出库在途（未签收，当前场所仍为工厂） */
+  B('HCAA0190324','XCAA01501670',0,{place:'祈瑞'}),
+  B('HCAA0190325','XCAA01501670',1,{place:'祈瑞'}),
+  B('HCAA0190326','XCAA01501670',0,{place:'祈瑞',transit:'深圳健安'}),
+  B('HCAA0190327','XCAA01501671',2,{place:'祈瑞'}),
+  B('HCAA0190328','XCAA01501671',0,{place:'祈瑞'}),
+  B('HCAA0190329','XCAA01501671',1,{place:'祈瑞',transit:'广州顺达'}),
+  B('HCAA0190330','XCAA01501672',0,{product:'维生素C泡腾片',place:'祈瑞华南厂'}),
+  B('HCAA0190331','XCAA01501672',1,{product:'维生素C泡腾片',place:'祈瑞华南厂'}),
+  B('HCAA0190332','XCAA01501672',0,{product:'维生素C泡腾片',place:'祈瑞华南厂',transit:'深圳健安'}),
+  /* 不同装箱规格：5 盒/箱 */
+  B('HCAA0190333','XCAA01501680',2,{product:'阿莫西林胶囊',place:'深圳天虹'}),
+  B('HCAA0190334','XCAA01501680',0,{product:'阿莫西林胶囊',place:'深圳天虹'}),
+  B('HCAA0190335','XCAA01501680',1,{product:'阿莫西林胶囊',place:'深圳天虹'}),
+  B('HCAA0190336','XCAA01501680',0,{product:'阿莫西林胶囊',place:'深圳天虹'}),
+  B('HCAA0190337','XCAA01501680',3,{product:'阿莫西林胶囊',place:'深圳天虹'}),
+  /* 同名不同规格：复方感冒灵颗粒（10g×9袋）与 复方感冒灵颗粒（5g×12袋），商品ID 不同 */
+  B('HCAA0190338','XCAA01501690',1,{product:'复方感冒灵颗粒',packKey:'复方感冒灵颗粒#5g×12袋',place:'广州顺达'}),
+  B('HCAA0190339','XCAA01501690',0,{product:'复方感冒灵颗粒',packKey:'复方感冒灵颗粒#5g×12袋',place:'广州顺达'}),
+  B('HCAA0190340','XCAA01501690',2,{product:'复方感冒灵颗粒',packKey:'复方感冒灵颗粒#5g×12袋',place:'广州顺达'}),
+  /* 退货 / 解绑 / 报废场景：同一当前场所下流经场所各不相同 */
+  B('HCAA0190341','XCAA01501691',0,{place:'祈瑞',scrap:true}),
+  B('HCAA0190342','XCAA01501691',1,{place:'祈瑞',scrap:true}),
+  B('HCAA0190343','XCAA01501691',0,{place:'祈瑞',steps:['深圳健安',['祈瑞','退货']]}),
+  B('HCAA0190344','XCAA01501692',2,{place:'祈瑞',steps:['深圳健安',['祈瑞','退货']]}),
+  B('HCAA0190345','XCAA01501692',0,{place:'祈瑞',steps:['深圳健安','深圳天虹',['祈瑞','退货']]}),
+  B('HCAA0190346','XCAA01501692',1,{place:'祈瑞',steps:['深圳健安','深圳天虹',['祈瑞','退货']]}),
+  B('HCAA0190347','XCAA01501693',0,{product:'维生素C泡腾片',place:'祈瑞华南厂',scrap:true}),
+  B('HCAA0190348','XCAA01501693',2,{product:'维生素C泡腾片',place:'祈瑞华南厂',steps:['广州顺达',['祈瑞华南厂','退货']]}),
+  B('HCAA0190349','XCAA01501693',0,{product:'维生素C泡腾片',place:'祈瑞华南厂',steps:['深圳健安','深圳天虹','天虹专柜',['祈瑞华南厂','退货']]}),
+  B('HCAA0190350','XCAA01501694',1,{place:'深圳健安',steps:['深圳健安','深圳天虹',['深圳健安','退货']]}),
+  B('HCAA0190351','XCAA01501694',0,{place:'深圳健安',steps:['深圳健安','深圳天虹',['深圳健安','退货']]}),
+  B('HCAA0190352','XCAA01501694',2,{place:'深圳健安',origin:'祈瑞华南厂',steps:['深圳健安','深圳天虹','天虹专柜',['深圳健安','退货']]}),
+  B('HCAA0190353','XCAA01501695',0,{place:'广州顺达',steps:['广州顺达','东莞永辉',['广州顺达','退货']]}),
+  B('HCAA0190354','XCAA01501695',1,{place:'广州顺达',origin:'祈瑞华南厂',steps:['广州顺达']}),
+  B('HCAA0190355','XCAA01501695',0,{place:'广州顺达',origin:'祈瑞华南厂',steps:['广州顺达']}),
+  B('HCAA0190356','XCAA01501696',2,{place:'深圳天虹',steps:['广州顺达','深圳天虹']}),
+  B('HCAA0190357','XCAA01501696',0,{place:'深圳天虹',steps:['广州顺达','深圳天虹']}),
+  B('HCAA0190358','XCAA01501696',1,{place:'深圳天虹',steps:['深圳健安','深圳天虹'],unbind:'box'}),
+  B('HCAA0190359','XCAA01501697',0,{place:'深圳天虹',steps:['深圳健安','深圳天虹'],unbind:'strip'}),
+  B('HCAA0190360','XCAA01501697',2,{place:'深圳天虹',steps:['深圳健安','深圳天虹'],unbind:'both'}),
+  B('HCAA0190361','XCAA01501697',0,{place:'深圳天虹',steps:['广州顺达','深圳天虹']}),
+  B('HCAA0190362','XCAA01501698',1,{place:'东莞永辉',steps:['深圳健安','东莞永辉']}),
+  B('HCAA0190363','XCAA01501698',0,{place:'东莞永辉',steps:['深圳健安','东莞永辉']}),
+  B('HCAA0190364','XCAA01501698',2,{place:'东莞永辉',steps:['广州顺达','东莞永辉']}),
+  B('HCAA0190365','XCAA01501699',0,{place:'天虹专柜',steps:['广州顺达','东莞永辉','天虹专柜']}),
+  B('HCAA0190366','XCAA01501699',1,{place:'天虹专柜',steps:['广州顺达','东莞永辉','天虹专柜']}),
+  B('HCAA0190367','XCAA01501699',0,{place:'天虹专柜',steps:['深圳健安','深圳天虹','天虹专柜']}),
+  B('HCAA0190368','XCAA01501702',1,{product:'维生素C泡腾片',place:'永辉专柜',steps:['深圳健安','深圳天虹','永辉专柜']}),
+  B('HCAA0190369','XCAA01501702',0,{product:'维生素C泡腾片',place:'永辉专柜',steps:['深圳健安','深圳天虹','永辉专柜']}),
+  B('HCAA0190370','XCAA01501703',0,{product:'维生素C泡腾片',place:'祈瑞华南厂',steps:['深圳健安','深圳天虹','天虹专柜',['祈瑞华南厂','退货']]}),
+  B('HCAA0190371','XCAA01501703',2,{product:'维生素C泡腾片',place:'祈瑞华南厂'}),
+  B('HCAA0190255','—',0,{product:null,place:null,batch:null,linked:false,strips:0}),
+  /* 仅创建码：箱码 / 小条包装码未关联 */
+  B('-','XCAA01501700',0,{product:null,place:null,batch:null,linked:false,strips:0}),
+  B('-','XCAA01501701',0,{product:null,place:null,batch:null,linked:false,strips:0}),
+  B('-','—',0,{product:null,place:null,batch:null,linked:false,stripCodes:['TCAA019040001']}),
+  B('-','—',0,{product:null,place:null,batch:null,linked:false,stripCodes:['TCAA019040002']})
+];
+
+/* 打乱展示顺序，让首页同时出现不同场所、不同规格、不同关联状态的数据 */
+BOXES.sort(function(a, b){
+  const ha = (a.idx * 7919) % 101, hb = (b.idx * 7919) % 101;
+  return ha - hb || a.idx - b.idx;
+});
+
+/* 流转路径：工厂 → 经销商 → 商家 → 线下场所；工厂之间不转移，无移库操作 */
+const ROUTE = {
+  '祈瑞':[],
+  '祈瑞华南厂':[],
+  '深圳健安':['深圳健安'],
+  '广州顺达':['广州顺达'],
+  '深圳天虹':['深圳健安','深圳天虹'],
+  '东莞永辉':['广州顺达','东莞永辉'],
+  '天虹专柜':['深圳健安','深圳天虹','天虹专柜'],
+  '永辉专柜':['广州顺达','东莞永辉','永辉专柜']
+};
+
+function tstr(mins){
+  const h = Math.floor(mins / 60) % 24, m = mins % 60;
+  return '2026-12-07 ' + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':00';
+}
+
+function buildFlow(r){
+  if(!r.linked){ r.flow = []; r.route = []; r.origin = ''; return; }
+  const origin = r.origin || (r.place === '祈瑞华南厂' ? '祈瑞华南厂' : '祈瑞');
+  r.origin = origin;
+  const op = PEOPLE[origin];
+  const evs = [{
+    title:'入库', kind:'入库', id:'RK2026120700' + String(100 + r.idx),
+    time:'2026-12-07 15:27:00', place:origin, op:op
+  }, {
+    title:'包装关联（小条 → 盒 → 箱）', kind:'关联', id:'PC17966241974400123',
+    time:'2026-12-07 15:27:20', place:origin, op:op,
+    extra:[['箱码', r.carton], ['小条包装码', r.strips.length ? r.strips.join(' / ') : '未配置'], ['包装规格', r.packText]]
+  }];
+  if(r.unbind === 'strip' || r.unbind === 'both'){
+    evs.push({title:'包装解绑（小条包装码&盒码）', kind:'解绑', id:'UB17966241974400' + (100 + r.idx),
+      time:'2026-12-07 15:28:10', place:origin, op:op,
+      extra:[['解绑小条包装码', r.strips.join(' / ')], ['解绑盒码', r.code]]});
+  }
+  if(r.unbind === 'box' || r.unbind === 'both'){
+    evs.push({title:'包装解绑（盒码&箱码）', kind:'解绑', id:'UB17966241974400' + (200 + r.idx),
+      time:'2026-12-07 15:28:30', place:origin, op:op,
+      extra:[['解绑盒码', r.code], ['解绑箱码', r.carton]]});
+  }
+  if(r.scrap){
+    evs.push({title:'报废出库', kind:'报废', id:'BF17966241974400' + (300 + r.idx),
+      time:'2026-12-07 15:29:00', place:origin, op:op,
+      extra:[['报废数量', '1 盒'], ['报废说明', '质检不合格报废']]});
+  }
+
+  /* 在途出库 / 显式流转步骤（出库、退货） */
+  let steps = [];
+  if(r.transit) steps = [{to:r.transit, kind:'出库', transit:true}];
+  else if(r.steps) steps = r.steps.map(function(s){
+    return Array.isArray(s) ? {to:s[0], kind:s[1] || '出库', transit:!!s[2]} : {to:s, kind:'出库'};
+  });
+  else steps = (ROUTE[r.place] || []).map(function(p){ return {to:p, kind:'出库'}; });
+
+  let from = origin;
+  steps.forEach(function(s, i){
+    const kind = s.kind || '出库';
+    const ev = {
+      title:(kind === '退货' ? '退货至' : '出库至') + s.to, kind:kind,
+      id:(kind === '退货' ? 'RT' : 'PO') + '17966247210' + (2000 + r.idx * 7 + i),
+      time:tstr(15 * 60 + 30 + i * 8), place:from, op:PEOPLE[from], to:s.to
+    };
+    if(s.transit) ev.transit = true;
+    else ev.sign = {person:PEOPLE[s.to], time:tstr(15 * 60 + 32 + i * 8), place:s.to};
+    evs.push(ev);
+    from = s.to;
+  });
+  r.flow = evs;
+  r.route = [origin].concat(steps.filter(function(s){ return !s.transit; }).map(function(s){ return s.to; }));
+}
+BOXES.forEach(buildFlow);
+
+/* PDA 扫码查询记录 */
+const SCANNERS = {
+  '工厂':['王工','15166666666'], '经销商':['王嘉铭','15159780155'],
+  '商家':['李商','13800138020'], '线下场所':['张晓','13911223344']
+};
+function scanLogs(r){
+  const src = [];
+  if(r.code && r.code !== '-') src.push({type:'盒码', code:r.code});
+  if(r.carton !== '—' && r.carton !== '-') src.push({type:'箱码', code:r.carton});
+  r.strips.forEach(function(s){ src.push({type:'小条包装码', code:s}); });
+  const types = ['工厂','经销商','商家','线下场所'];
+  const out = [];
+  /* 默认无记录，仅在实际发生扫码查询时产生 */
+  const total = r.baseScans || 0;
+  for(let i = 0; i < total; i++){
+    const c = src[i % src.length];
+    const t = types[(r.idx + i) % 4];
+    out.push({
+      type:t, name:SCANNERS[t][0], phone:SCANNERS[t][1],
+      codeType:c.type, code:c.code,
+      time:'2026-12-07 ' + String(15 + ((r.idx + i) % 6)).padStart(2,'0') + ':'
+        + String((28 + i * 9) % 60).padStart(2,'0') + ':' + String(10 + i).padStart(2,'0')
+    });
+  }
+  return out.sort(function(a, b){ return a.time < b.time ? 1 : -1; });
+}
+
+/* 场所树：先类型后具体场所 */
+const TREE = [
+  {type:'工厂', places:['祈瑞','祈瑞华南厂']},
+  {type:'经销商', places:['深圳健安','广州顺达']},
+  {type:'商家', places:['深圳天虹','东莞永辉']},
+  {type:'线下场所', places:['天虹专柜','永辉专柜']}
+];
+
+/* 流转记录：按码层级输出，字段与图例一致 */
+function levelFlow(r, lv){
+  const inbound = {title:'入库', rows:[['入库记录编号','RK2026120700' + (100 + r.idx)],['入库时间','2026-12-07 15:27:00'],['操作场所',r.origin || '祈瑞'],['操作人',PEOPLE[r.origin] || '王工']]};
+  const list = [];
+  /* 包装关联记录置顶：小条&盒 → 盒&箱 → 入库 → 后续流转 */
+  if(r.strips.length && lv !== 'carton' && r.code !== '-'){
+    list.push({title:'包装关联（小条包装码&盒码）', rows:[['关联记录编号','PCI17966241974400' + (120 + r.idx)],['关联时间','2026-12-07 15:27:20'],['关联盒码', r.code === '-' ? '—' : r.code],['操作场所',r.origin || '祈瑞'],['操作人',PEOPLE[r.origin] || '王工']]});
+  }
+  if(lv === 'strip' && !r.strips.length){
+    return [{title:'包装关联（小条包装码&盒码）', rows:[['关联记录编号','—'],['关联时间','—'],['关联盒码','—'],['操作场所','—'],['操作人','—']]}];
+  }
+  if(r.linked && lv !== 'strip'){
+    list.push({title:'包装关联（盒码&箱码）', rows:[['关联记录编号','PC17966241974400123'],['关联时间','2026-12-07 15:27:20'],['关联箱码', r.carton],['操作场所',r.origin || '祈瑞'],['操作人',PEOPLE[r.origin] || '王工']]});
+  }
+  if(!r.linked) return list;
+  list.push(inbound);
+  if(lv === 'strip') return list;
+  r.flow.forEach(function(e){
+    if(e.kind === '关联') return;
+    if(e.kind === '入库' && e.place === (r.origin || '祈瑞')) return;
+    if(e.kind === '解绑'){
+      const rows = [['解绑记录编号', e.id],['解绑时间', e.time]]
+        .concat(e.extra || []).concat([['操作场所', e.place],['操作人', e.op]]);
+      list.push({title:e.title, rows:rows});
+    }else if(e.kind === '报废'){
+      const rows = [['报废记录编号', e.id],['报废时间', e.time]]
+        .concat(e.extra || []).concat([['操作场所', e.place],['操作人', e.op]]);
+      list.push({title:e.title, rows:rows});
+    }else if(e.kind === '退货'){
+      const rows = [['退货记录编号', e.id],['退货时间', e.time],['退货场所', e.to],['操作场所', e.place],['操作人', e.op]];
+      if(e.sign) rows.push(['签收时间', e.sign.time],['签收场所', e.sign.place],['签收人', e.sign.person]);
+      list.push({title:e.title, rows:rows});
+    }else if(e.kind === '入库'){
+      list.push({title:e.title, rows:[['入库记录编号', e.id],['入库时间', e.time],['操作场所', e.place],['操作人', e.op]]});
+    }else{
+      const rows = [['出库记录编号', e.id],['出库时间', e.time],['操作场所', e.place],['操作人', e.op],['出库至', e.to]];
+      if(e.sign) rows.push(['签收时间', e.sign.time],['签收场所', e.sign.place],['签收人', e.sign.person]);
+      else rows.push(['签收状态', '未签收（当前场所仍为出库方）']);
+      list.push({title:e.title, rows:rows});
+    }
+  });
+  return list;
+}
+
+BOXES.forEach(function(r){ r.records = scanLogs(r); r.scans = r.baseScans; });
+</script>
+<script>
+/* ---------------- 检索与渲染 ---------------- */
+const state = {
+  page:1, size:10, code:'', goods:'', batch:'', link:'linked',
+  place:'', placeType:'', flowPlaces:[]
+};
+/* 筛选草稿：场所选择先入草稿，点击「搜索」才写入 state 并检索 */
+const draft = {place:'', placeType:'', flow:[]};
+const $ = s => document.querySelector(s);
+const v = s => $(s).value.trim();
+
+/* 权限组：按场所类型划分可见范围 */
+const ACCOUNTS = [
+  {label:'系统管理员', initial:'系', scope:'', place:''},
+  {label:'祈瑞', initial:'祈', scope:'工厂', place:''},
+  {label:'健安', initial:'健', scope:'经销商', place:''}
+];
+let accountIdx = 0;
+
+function scopeTree(){
+  const scope = ACCOUNTS[accountIdx].scope;
+  return scope ? TREE.filter(function(g){ return g.type === scope; }) : TREE;
+}
+
+function applyAccount(idx, silent){
+  accountIdx = idx;
+  const a = ACCOUNTS[idx];
+  state.place = a.place;
+  state.placeType = '';
+  state.flowPlaces = [];
+  state.code = ''; state.goods = ''; state.batch = ''; state.link = 'linked';
+  state.page = 1;
+  draft.place = a.place;
+  draft.placeType = '';
+  draft.flow = [];
+  ['#f-code','#f-goods','#f-batch'].forEach(function(s){ const el = $(s); if(el) el.value = ''; });
+  const lk = $('#f-link');
+  if(lk) lk.value = 'linked';
+  $('#accAvatar').textContent = a.initial;
+  syncPlaceText();
+  syncFlowText();
+  render();
+  if(!silent) toast('已切换权限组：' + a.label + '（' + (a.scope ? '仅' + a.scope + '类场所' : '全部场所') + '）');
+}
+
+function filtered(){
+  const q = (state.code || '').toLowerCase();
+  const goods = (state.goods || '').toLowerCase();
+  const batch = (state.batch || '').toLowerCase();
+  const link = state.link;
+  const scope = ACCOUNTS[accountIdx].scope;
+  return BOXES.filter(function(r){
+    /* 流经场所不受权限组限制；未关联商品数据也不做权限划分 */
+    if(scope && r.linked && !state.flowPlaces.length && PLACE_TYPE[r.place] !== scope) return false;
+    if(q){
+      const all = [r.code, r.carton].concat(r.strips).join(' ').toLowerCase();
+      if(all.indexOf(q) < 0) return false;
+    }
+    if(goods && (((r.product || '') + ' ' + (r.gid || '')).toLowerCase().indexOf(goods) < 0)) return false;
+    if(batch && (r.batch || '').toLowerCase().indexOf(batch) < 0) return false;
+    if(r.linked && state.place && r.place !== state.place) return false;
+    if(r.linked && !state.place && state.placeType && PLACE_TYPE[r.place] !== state.placeType) return false;
+    if(link === 'linked' && !r.linked) return false;
+    if(link === 'unlinked' && r.linked) return false;
+    if(state.flowPlaces.length && !state.flowPlaces.some(function(p){ return r.route.indexOf(p) > -1; })) return false;
+    return true;
+  });
+}
+
+function stripHTML(r){
+  if(!r.strips.length) return '<span class="code empty">—</span>';
+  return '<div class="strip-cell">' + r.strips.map(function(s){
+    return '<span class="code">' + s + '</span>';
+  }).join('') + '</div>';
+}
+
+function boxHTML(r, no){
+  const placeCell = r.place
+    ? '<div class="place"><span>' + r.place + '</span><span class="tag tag-gray">' + PLACE_TYPE[r.place] + '</span></div>'
+    : '<span class="muted">-</span>';
+  return '<tr class="box-row" data-id="' + r.idx + '">'
+    + '<td class="scans">' + no + '</td>'
+    + '<td>' + (r.code === '-' ? '<span class="muted">-</span>'
+        : '<span class="code">' + r.code + '</span>') + '</td>'
+    + '<td>' + (r.carton === '—' ? '<span class="muted">-</span>'
+        : '<span class="code">' + r.carton + '</span>') + '</td>'
+    + '<td>' + stripHTML(r) + '</td>'
+    + '<td>' + (r.product ? '<span class="pname">' + r.product + '</span>'
+        : '<span class="pname empty">未关联商品</span>') + '</td>'
+    + '<td class="scans">' + (r.product ? r.spec : '-') + '</td>'
+    + '<td class="scans">' + (r.batch || '-') + '</td>'
+    + '<td><span class="gid">' + (r.gid || '-') + '</span></td>'
+    + '<td>' + placeCell + '</td>'
+    + '<td class="scans">' + r.scans + '</td>'
+    + '<td><div class="ops">'
+    +   '<button class="link" data-act="flow" data-id="' + r.idx + '" type="button">流转</button>'
+    +   '<span class="sep"></span>'
+    +   '<button class="link" data-act="scan" data-id="' + r.idx + '" type="button">查询记录</button>'
+    + '</div></td></tr>';
+}
+
+function pagerHTML(total){
+  const pages = Math.max(1, Math.ceil(total / state.size));
+  let btns = '';
+  for(let p = 1; p <= pages; p++){
+    btns += '<button class="pg ' + (p === state.page ? 'on' : '') + '" data-page="' + p + '">' + p + '</button>';
+  }
+  return '<button class="pg" data-page="' + (state.page - 1) + '" ' + (state.page === 1 ? 'disabled' : '') + '>上一页</button>'
+    + btns
+    + '<button class="pg" data-page="' + (state.page + 1) + '" ' + (state.page === pages ? 'disabled' : '') + '>下一页</button>'
+    + '<div class="total">共 ' + total + ' 条'
+    + '<select id="sizeSel">'
+    + [10, 20, 30, 50].map(function(n){
+        return '<option value="' + n + '"' + (state.size === n ? ' selected' : '') + '>' + n + ' 条/页</option>';
+      }).join('')
+    + '</select></div>';
+}
+
+/* 任意码流水号反查盒关系树 */
+function lookupHTML(){
+  const q = (state.code || '').toLowerCase();
+  if(!q) return '';
+  const box = BOXES.filter(function(r){
+    return r.code.toLowerCase() === q || r.carton.toLowerCase() === q
+      || r.strips.some(function(s){ return s.toLowerCase() === q; });
+  })[0];
+  if(!box){
+    return '<span class="k">反查入口</span><b>' + (state.code || '') + '</b>'
+      + '<span class="k">未匹配到盒码或箱码，请检查流水号</span>';
+  }
+  let entry = '盒码', entryText = box.code;
+  if(box.carton.toLowerCase() === q){ entry = '箱码'; entryText = box.carton; }
+  else if(box.code.toLowerCase() !== q){
+    entry = '小条包装码';
+    entryText = box.strips.filter(function(s){ return s.toLowerCase() === q; })[0] || q;
+  }
+  const hasBox = box.code !== '-';
+  const hasCarton = box.carton !== '—' && box.carton !== '-';
+  const hasStrip = box.strips.length > 0;
+  const siblings = hasCarton ? BOXES.filter(function(r){ return r.carton === box.carton; }).length : 0;
+
+  /* 反查提示：小条码看盒码关联、盒码看小条关联，箱码看盒码关联；有关联箱码则显示箱内盒数 */
+  let hint, hintCls;
+  if(entry === '小条包装码'){
+    if(hasCarton && hasBox){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
+    else if(hasBox){ hint = '已关联 未装箱'; hintCls = 'lk-half'; }
+    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
+  }else if(entry === '盒码'){
+    if(hasCarton){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
+    else if(hasStrip){ hint = '已关联 未装箱'; hintCls = 'lk-half'; }
+    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
+  }else{
+    if(hasBox){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
+    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
+  }
+
+  /* 反查链路顺序：小条入口 小条→盒→箱；盒码入口 盒→箱→小条；箱码入口 箱→盒→小条 */
+  const segs = [];
+  if(entry === '小条包装码'){
+    if(hasBox) segs.push(['盒码', box.code]);
+    if(hasCarton) segs.push(['箱码', box.carton]);
+  }else if(entry === '盒码'){
+    if(hasCarton) segs.push(['箱码', box.carton]);
+    if(hasStrip) segs.push(['小条包装码', box.strips.join(' / ')]);
+  }else{
+    if(hasBox) segs.push(['盒码', box.code]);
+    if(hasStrip) segs.push(['小条包装码', box.strips.join(' / ')]);
+  }
+
+  const entryCls = entry === '盒码' ? 'tag-green' : entry === '箱码' ? 'tag-amber' : 'tag-blue';
+  return '<span class="k">反查入口</span><span class="tag ' + entryCls + '">' + entry + '</span><b>' + entryText + '</b>'
+    + segs.map(function(x){
+        return '<span class="arrow">→</span><span class="k">' + x[0] + '</span><b>' + x[1] + '</b>';
+      }).join('')
+    + '<span class="lk-hint ' + hintCls + '">' + hint + '</span>'
+    + '<button class="close-lk" data-act="clearCode" type="button">清除入口</button>';
+}
+
+function render(){
+  const list = filtered();
+  const cartons = [];
+  list.forEach(function(r){ if(r.carton !== '—' && cartons.indexOf(r.carton) < 0) cartons.push(r.carton); });
+  const pages = Math.max(1, Math.ceil(list.length / state.size));
+  if(state.page > pages) state.page = pages;
+  const pageRows = list.slice((state.page - 1) * state.size, state.page * state.size);
+
+  $('#rows').innerHTML = pageRows.length
+    ? pageRows.map(function(r, i){
+        return boxHTML(r, (state.page - 1) * state.size + i + 1);
+      }).join('')
+    : '<tr><td colspan="11"><div class="empty"><b>没有匹配的码数据</b>调整检索条件后重试</div></td></tr>';
+  const bc = $('#barCount');
+  if(bc) bc.textContent = '共 ' + list.length + ' 盒 · ' + cartons.length + ' 箱';
+  $('#pager').innerHTML = pagerHTML(list.length);
+
+  const lk = lookupHTML();
+  $('#lookup').innerHTML = lk;
+  $('#lookup').classList.toggle('show', !!lk);
+
+  const wrap = $('.table-wrap');
+  if(wrap && !wrap.dataset.ready){ wrap.scrollLeft = 0; wrap.dataset.ready = '1'; }
+}
+
+/* ---------------- 流转抽屉（盒码 / 箱码 / 小条包装码） ---------------- */
+let drawerRow = null, drawerLv = 'box', drawerStrip = 0;
+
+function renderDrawer(){
+  const r = drawerRow;
+  if(!r) return;
+  const linked = r.linked;
+  const hasStrips = r.strips.length > 0;
+  const hasCarton = r.carton !== '—' && r.carton !== '-';
+
+  /* 无小条包装码时不展示对应页签 */
+  const stripTab = $('#d-tabs').querySelector('[data-lv="strip"]');
+  const cartonTab = $('#d-tabs').querySelector('[data-lv="carton"]');
+  if(stripTab) stripTab.style.display = hasStrips ? '' : 'none';
+  if(cartonTab) cartonTab.style.display = hasCarton ? '' : 'none';
+  if(drawerLv === 'strip' && !hasStrips) drawerLv = 'box';
+  if(drawerLv === 'carton' && !hasCarton) drawerLv = 'box';
+
+  $('#d-noprod').style.display = linked ? 'none' : 'block';
+  $('#d-batch-cell').style.display = linked ? 'flex' : 'none';
+  document.querySelector('.drawer-head .sub').style.display = linked ? 'flex' : 'none';
+  /* 未关联但已完成小条&盒关联时，可切换盒码/小条包装码页签 */
+  const canTabs = linked || (hasStrips && r.code !== '-');
+  $('#d-tabs').style.display = canTabs ? 'flex' : 'none';
+
+  if(linked) $('#d-batch').textContent = r.batch || '-';
+  $('#d-pick').style.display = (drawerLv === 'strip' && hasStrips) ? 'flex' : 'none';
+
+  if(drawerLv === 'strip' && hasStrips){
+    const sel = $('#d-strip-sel');
+    if(sel.dataset.for !== String(r.idx)){
+      sel.innerHTML = r.strips.map(function(s, i){
+        return '<option value="' + i + '">' + s + '</option>';
+      }).join('');
+      sel.dataset.for = String(r.idx);
+    }
+    if(drawerStrip > r.strips.length - 1) drawerStrip = 0;
+    sel.value = String(drawerStrip);
+    $('#d-seal').textContent = r.strips[drawerStrip];
+  }else if(drawerLv === 'carton' && hasCarton){
+    $('#d-seal').textContent = r.carton;
+  }else if(r.code !== '-'){
+    $('#d-seal').textContent = r.code;
+  }else{
+    $('#d-seal').textContent = hasCarton ? r.carton : r.strips.join(' / ');
+  }
+
+  const evs = levelFlow(r, drawerLv);
+  $('#d-flow').style.display = evs.length ? 'block' : 'none';
+  $('#d-tl').innerHTML = evs.slice().reverse().map(function(e, i){
+    const kv = e.rows.map(function(x){
+      const mono = /^[A-Z]{2,3}\d/.test(x[1]) ? 'mono' : '';
+      return '<dt>' + x[0] + '</dt><dd class="' + mono + '">' + x[1] + '</dd>';
+    }).join('');
+    return '<div class="tl-item ' + (i === 0 ? 'first' : '') + '">'
+      + '<h4 style="margin:0 0 7px;font-size:13px;font-weight:600">' + e.title + '</h4>'
+      + '<dl class="kv">' + kv + '</dl></div>';
+  }).join('');
+  $('#d-tabs').querySelectorAll('.lv').forEach(function(b){
+    b.classList.toggle('on', b.dataset.lv === drawerLv);
+  });
+}
+
+function openDrawer(r){
+  drawerRow = r;
+  drawerLv = 'box';
+  drawerStrip = 0;
+  $('#d-strip-sel').dataset.for = '';
+  $('#d-product').textContent = r.product || '未关联商品';
+  $('#d-spec').textContent = r.spec;
+  renderDrawer();
+  $('#scrim').classList.add('show');
+  $('#drawer').classList.add('show');
+  $('#drawer').setAttribute('aria-hidden', 'false');
+}
+
+/* ---------------- 查询记录（含码类型、流水号，10 条/页） ---------------- */
+let scanRow = null, scanPage = 1;
+const SCAN_SIZE = 10;
+
+function renderScan(){
+  const r = scanRow;
+  if(!r) return;
+  const logs = r.records;
+  const pages = Math.max(1, Math.ceil(logs.length / SCAN_SIZE));
+  if(scanPage > pages) scanPage = pages;
+  const rows = logs.slice((scanPage - 1) * SCAN_SIZE, scanPage * SCAN_SIZE);
+
+  const table = '<table class="scan-table"><thead><tr>'
+    + '<th class="idx">序号</th><th style="width:112px">扫码者类型</th><th>账号名称</th>'
+    + '<th style="width:132px">扫码者手机号</th><th style="width:112px">码类型</th>'
+    + '<th style="width:152px">二维码流水号</th><th style="width:158px">查询时间</th></tr></thead><tbody>'
+    + rows.map(function(l, i){
+        /* 码类型配色：盒码-绿 / 箱码-橙 / 小条包装码-蓝 */
+        const tag = l.codeType === '盒码' ? 'tag-green' : l.codeType === '箱码' ? 'tag-amber' : 'tag-blue';
+        return '<tr><td class="idx">' + ((scanPage - 1) * SCAN_SIZE + i + 1) + '</td>'
+          + '<td><span class="tag tag-blue">' + l.type + '</span></td>'
+          + '<td>' + l.name + '</td><td>' + l.phone + '</td>'
+          + '<td><span class="tag ' + tag + '">' + l.codeType + '</span></td>'
+          + '<td class="mono" style="font-family:var(--mono);font-size:12px">' + l.code + '</td>'
+          + '<td>' + l.time + '</td></tr>';
+      }).join('')
+    + '</tbody></table>';
+
+  let pg = '';
+  for(let p = 1; p <= pages; p++){
+    pg += '<button class="pg ' + (p === scanPage ? 'on' : '') + '" data-mpage="' + p + '" type="button">' + p + '</button>';
+  }
+  const pager = '<div class="m-pager">'
+    + '<button class="pg" data-mpage="' + (scanPage - 1) + '" ' + (scanPage === 1 ? 'disabled' : '') + ' type="button">上一页</button>'
+    + pg
+    + '<button class="pg" data-mpage="' + (scanPage + 1) + '" ' + (scanPage === pages ? 'disabled' : '') + ' type="button">下一页</button>'
+    + '<span class="total">共 ' + logs.length + ' 条 · 10 条/页</span></div>';
+
+  $('#m-sub').textContent = r.code !== '-' ? r.code
+    : (r.carton !== '—' ? r.carton : r.strips.join(' / '));
+  $('#m-body').innerHTML = logs.length ? table + pager : '<div class="scan-empty">该二维码暂无 PDA 扫码查询记录</div>';
+}
+
+function openScan(r){
+  scanRow = r;
+  scanPage = 1;
+  renderScan();
+  $('#scrim').classList.add('show');
+  $('#modal').classList.add('show');
+  $('#modal').setAttribute('aria-hidden', 'false');
+}
+
+function closeAll(){
+  $('#scrim').classList.remove('show');
+  $('#drawer').classList.remove('show');
+  $('#modal').classList.remove('show');
+  $('#specModal').classList.remove('show');
+  $('#placePick').classList.remove('show');
+  $('#drawer').setAttribute('aria-hidden', 'true');
+  $('#modal').setAttribute('aria-hidden', 'true');
+  $('#specModal').setAttribute('aria-hidden', 'true');
+  $('#placePick').setAttribute('aria-hidden', 'true');
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+</script>
+<script>
+/* ---------------- 交互 ---------------- */
+/* 场所树：弹窗内先类型后具体场所 */
+let pickMode = 'place';
+let pickTmp = {place:'', placeType:'', flow:[]};
+
+function pickTreeHTML(){
+  /* 当前场所按权限组限制；流经场所不受权限组限制 */
+  return (pickMode === 'place' ? scopeTree() : TREE).map(function(g){
+    if(pickMode === 'place'){
+      const onType = pickTmp.placeType === g.type;
+      let h = '<div class="tree-node parent' + (onType ? ' on' : '') + '" data-type="' + g.type + '">'
+        + '<span class="caretT">▾</span>' + g.type + '<span class="cnt">' + g.places.length + '</span></div>';
+      h += g.places.map(function(x){
+        const on = pickTmp.place === x;
+        return '<div class="tree-node child' + (on ? ' on' : '') + '" data-place="' + x + '">' + x
+          + (on ? '<span class="tick">✓</span>' : '') + '</div>';
+      }).join('');
+      return h;
+    }
+    let h = '<div class="tree-node parent" style="cursor:default">' + g.type
+      + '<span class="cnt">' + g.places.length + '</span></div>';
+    h += g.places.map(function(x){
+      const on = pickTmp.flow.indexOf(x) > -1;
+      return '<div class="tree-node child' + (on ? ' on' : '') + '" data-fplace="' + x + '">' + x
+        + (on ? '<span class="tick">✓</span>' : '') + '</div>';
+    }).join('');
+    return h;
+  }).join('');
+}
+
+function syncPlaceText(){
+  const el = $('#placeText');
+  if(draft.place){ el.className = 'val'; el.textContent = PLACE_TYPE[draft.place] + ' / ' + draft.place; }
+  else if(draft.placeType){ el.className = 'val'; el.textContent = draft.placeType + '（全部）'; }
+  else { el.className = 'val ph'; el.textContent = '全部场所'; }
+}
+
+function syncFlowText(){
+  const el = $('#flowText');
+  const n = draft.flow.length;
+  if(!n){ el.className = 'val ph'; el.textContent = '不限'; return; }
+  el.className = 'val';
+  el.textContent = n <= 2 ? draft.flow.join('、')
+    : draft.flow.slice(0, 2).join('、') + ' 等 ' + n + ' 个场所';
+}
+
+function openPick(mode){
+  pickMode = mode;
+  pickTmp = {place:draft.place, placeType:draft.placeType, flow:draft.flow.slice()};
+  $('#pickTitle').textContent = mode === 'place' ? '选择当前场所' : '选择流经场所';
+  document.querySelector('#placePick .sub').textContent = mode === 'place'
+    ? '先选择类型，再选择具体场所'
+    : '可多选具体场所，不支持选择类型';
+  $('#pickTree').innerHTML = pickTreeHTML();
+  $('#scrim').classList.add('show');
+  $('#placePick').classList.add('show');
+  $('#placePick').setAttribute('aria-hidden', 'false');
+}
+
+syncPlaceText();
+syncFlowText();
+
+$('#placeBtn').addEventListener('click', function(){ openPick('place'); });
+$('#flowBtn').addEventListener('click', function(){ openPick('flow'); });
+
+$('#pickTree').addEventListener('click', function(e){
+  if(pickMode === 'place'){
+    const p = e.target.closest('[data-place]');
+    const t = e.target.closest('[data-type]');
+    if(p){
+      pickTmp.place = pickTmp.place === p.dataset.place ? '' : p.dataset.place;
+      pickTmp.placeType = '';
+    }else if(t){
+      pickTmp.placeType = pickTmp.placeType === t.dataset.type ? '' : t.dataset.type;
+      pickTmp.place = '';
+    }else return;
+    $('#pickTree').innerHTML = pickTreeHTML();
+    return;
+  }
+  const item = e.target.closest('[data-fplace]');
+  if(!item) return;
+  const i = pickTmp.flow.indexOf(item.dataset.fplace);
+  if(i > -1) pickTmp.flow.splice(i, 1); else pickTmp.flow.push(item.dataset.fplace);
+  $('#pickTree').innerHTML = pickTreeHTML();
+});
+
+$('#pickTree').addEventListener('change', function(e){
+  if(pickMode !== 'flow') return;
+  const t = e.target;
+  if(t.dataset.fplace){
+    const i = pickTmp.flow.indexOf(t.dataset.fplace);
+    if(i > -1) pickTmp.flow.splice(i, 1); else pickTmp.flow.push(t.dataset.fplace);
+  }else if(t.dataset.ftype){
+    const g = TREE.filter(function(x){ return x.type === t.dataset.ftype; })[0];
+    const all = g.places.every(function(x){ return pickTmp.flow.indexOf(x) > -1; });
+    g.places.forEach(function(x){
+      const i = pickTmp.flow.indexOf(x);
+      if(all && i > -1) pickTmp.flow.splice(i, 1);
+      if(!all && i < 0) pickTmp.flow.push(x);
+    });
+  }
+  $('#pickTree').innerHTML = pickTreeHTML();
+});
+
+$('#pickOk').addEventListener('click', function(){
+  /* 选择结果先映射到筛选框，点击「搜索」后才生效 */
+  if(pickMode === 'place'){
+    draft.place = pickTmp.place;
+    draft.placeType = pickTmp.placeType;
+    syncPlaceText();
+  }else{
+    draft.flow = pickTmp.flow.slice();
+    syncFlowText();
+  }
+  closeAll();
+  toast('条件已更新，点击「搜索」查看结果');
+});
+
+/* 列表 */
+$('#rows').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  const r = BOXES.filter(function(x){ return x.idx === +btn.dataset.id; })[0];
+  if(!r) return;
+  if(btn.dataset.act === 'flow') openDrawer(r);
+  if(btn.dataset.act === 'scan') openScan(r);
+});
+
+/* 反查入口清除 */
+$('#lookup').addEventListener('click', function(e){
+  if(e.target.closest('[data-act="clearCode"]')){
+    $('#f-code').value = '';
+    state.code = '';
+    state.page = 1;
+    render();
+  }
+});
+
+/* 分页 */
+$('#pager').addEventListener('click', function(e){
+  const b = e.target.closest('.pg');
+  if(!b || b.disabled) return;
+  state.page = +b.dataset.page;
+  render();
+});
+$('#pager').addEventListener('change', function(e){
+  if(e.target.id === 'sizeSel'){
+    state.size = +e.target.value;
+    state.page = 1;
+    render();
+  }
+});
+
+/* 检索：所有筛选条件在此统一提交并联动生效 */
+function doSearch(){
+  state.code = v('#f-code');
+  state.goods = v('#f-goods');
+  state.batch = v('#f-batch');
+  state.link = $('#f-link').value;
+  state.place = draft.place;
+  state.placeType = draft.placeType;
+  state.flowPlaces = draft.flow.slice();
+  state.page = 1;
+  render();
+  $('.table-wrap').scrollLeft = 0;
+  const n = filtered().length;
+  toast(n ? '检索完成，命中 ' + n + ' 盒' : '未匹配到码数据，请调整条件');
+}
+$('#btnSearch').addEventListener('click', doSearch);
+$('#btnReset').addEventListener('click', function(){
+  ['#f-code','#f-goods','#f-batch'].forEach(function(s){ $(s).value = ''; });
+  $('#f-link').value = 'linked';
+  state.code = ''; state.goods = ''; state.batch = '';
+  state.link = 'linked';
+  /* 重置为当前权限组的默认场所 */
+  const defPlace = ACCOUNTS[accountIdx].place;
+  draft.place = defPlace;
+  draft.placeType = '';
+  draft.flow = [];
+  state.place = defPlace;
+  state.placeType = '';
+  state.flowPlaces = [];
+  syncPlaceText();
+  syncFlowText();
+  state.page = 1;
+  render();
+  toast('已重置检索条件');
+});
+['#f-code','#f-goods','#f-batch'].forEach(function(s){
+  $(s).addEventListener('keydown', function(e){ if(e.key === 'Enter') doSearch(); });
+});
+
+/* 抽屉码层级切换 */
+$('#d-tabs').addEventListener('click', function(e){
+  const b = e.target.closest('.lv');
+  if(!b) return;
+  drawerLv = b.dataset.lv;
+  drawerStrip = 0;
+  renderDrawer();
+});
+/* 小条包装码：单独选择流水号，防伪码只显示一条 */
+$('#d-strip-sel').addEventListener('change', function(){
+  drawerStrip = +this.value;
+  renderDrawer();
+});
+
+/* 查询记录分页 */
+$('#modal').addEventListener('click', function(e){
+  const b = e.target.closest('[data-mpage]');
+  if(!b || b.disabled) return;
+  scanPage = +b.dataset.mpage;
+  renderScan();
+});
+
+if($('#btnExport')) $('#btnExport').addEventListener('click', function(){
+  toast('已按盒导出当前结果 ' + filtered().length + ' 条（示意）');
+});
+
+/* 包装规格配置 */
+function syncSpecForm(){
+  const p = PACK[$('#sp-goods').value];
+  if(!p) return;
+  $('#sp-strip').value = String(p.strip ? 2 : 0);
+  $('#sp-box').value = p.box;
+}
+if($('#btnSpec')) $('#btnSpec').addEventListener('click', function(){
+  syncSpecForm();
+  $('#specModal').classList.add('show');
+  $('#scrim').classList.add('show');
+  $('#specModal').setAttribute('aria-hidden', 'false');
+});
+$('#sp-goods').addEventListener('change', syncSpecForm);
+$('#btnSpecSave').addEventListener('click', function(){
+  const goods = $('#sp-goods').value;
+  const strip = parseInt($('#sp-strip').value, 10) === 2 ? 2 : 0;
+  const box = Math.max(1, parseInt($('#sp-box').value, 10) || 1);
+  const p = PACK[goods];
+  if(!p) return;
+  p.strip = strip;
+  p.box = box;
+  p.text = (strip ? strip + ' 小条/盒' : '无小条码') + ' · ' + box + ' 盒/箱';
+  BOXES.forEach(function(r){
+    if(r.product !== goods) return;
+    r.packText = p.text;
+    r.strips = [];
+    for(let i = 0; i < strip; i++) r.strips.push('T' + r.code.slice(1) + '0' + (i + 1));
+    buildFlow(r);
+  });
+  const sg = document.querySelector('#specGoods');
+  if(sg) sg.textContent = goods;
+  const st = document.querySelector('#specText');
+  if(st) st.textContent = p.text;
+  closeAll();
+  render();
+  toast('已保存：' + goods + ' ' + p.text + '（示意）');
+});
+
+/* 关闭 */
+document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', closeAll); });
+$('#scrim').addEventListener('click', closeAll);
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAll(); });
+
+/* 权限组切换 */
+$('#accSel').addEventListener('change', function(){ applyAccount(+this.value); });
+
+applyAccount(0, true);
+</script>
+
+
+
+
+</body></html>
