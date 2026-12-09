@@ -148,25 +148,6 @@ select.inp{padding-right:6px;cursor:pointer}
 .pop label span{margin-left:auto;font-size:11px;color:var(--muted)}
 .pop input{accent-color:var(--primary);margin:0}
 
-/* reverse lookup banner */
-.lookup{
-  display:none;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px;padding:9px 13px;
-  background:linear-gradient(90deg,#f2f8ff,#fbfdff);border:1px solid #dcebfa;border-radius:7px;
-  font-size:12px;color:var(--text-2);
-}
-.lookup.show{display:flex;animation:popIn .2s ease both}
-.lookup .k{color:var(--muted)}
-.lookup b{font-family:var(--mono);color:var(--text);font-weight:500}
-.lookup .arrow{color:#9fb6cf}
-.lookup .close-lk{
-  margin-left:auto;border:0;background:transparent;color:var(--primary-dark);
-  cursor:pointer;font-size:12px;padding:0;white-space:nowrap;
-}
-.lookup .lk-hint{font-size:12px;padding:1px 8px;border-radius:10px;white-space:nowrap}
-.lookup .lk-ok{background:#e6f6ef;color:#12805a}
-.lookup .lk-half{background:#fdf2e2;color:#a8690a}
-.lookup .lk-none{background:#f3f5f8;color:#7a8798}
-
 /* ---------- table ---------- */
 .bar{display:flex;align-items:center;gap:10px;padding:11px 19px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bar h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.2px}
@@ -473,9 +454,6 @@ td .tag{margin-top:0}
         <button class="btn btn-primary" id="btnSearch">搜索</button>
       </div>
     </section>
-
-    <!-- 反查结果 -->
-    <div class="lookup" id="lookup"></div>
 
     <!-- 列表 -->
     <section class="panel" style="margin-top:14px">
@@ -927,18 +905,13 @@ const draft = {place:'', placeType:'', flow:[]};
 const $ = s => document.querySelector(s);
 const v = s => $(s).value.trim();
 
-/* 权限组：按场所类型划分可见范围 */
+/* 账号切换：仅切换登录身份展示，各账号均可查看全部场所数据 */
 const ACCOUNTS = [
-  {label:'系统管理员', initial:'系', scope:'', place:''},
-  {label:'祈瑞', initial:'祈', scope:'工厂', place:''},
-  {label:'健安', initial:'健', scope:'经销商', place:''}
+  {label:'系统管理员', initial:'系', place:''},
+  {label:'祈瑞', initial:'祈', place:''},
+  {label:'健安', initial:'健', place:''}
 ];
 let accountIdx = 0;
-
-function scopeTree(){
-  const scope = ACCOUNTS[accountIdx].scope;
-  return scope ? TREE.filter(function(g){ return g.type === scope; }) : TREE;
-}
 
 function applyAccount(idx, silent){
   accountIdx = idx;
@@ -958,7 +931,7 @@ function applyAccount(idx, silent){
   syncPlaceText();
   syncFlowText();
   render();
-  if(!silent) toast('已切换权限组：' + a.label + '（' + (a.scope ? '仅' + a.scope + '类场所' : '全部场所') + '）');
+  if(!silent) toast('已切换账号：' + a.label);
 }
 
 function filtered(){
@@ -966,10 +939,7 @@ function filtered(){
   const goods = (state.goods || '').toLowerCase();
   const batch = (state.batch || '').toLowerCase();
   const link = state.link;
-  const scope = ACCOUNTS[accountIdx].scope;
   return BOXES.filter(function(r){
-    /* 流经场所不受权限组限制；未关联商品数据也不做权限划分 */
-    if(scope && r.linked && !state.flowPlaces.length && PLACE_TYPE[r.place] !== scope) return false;
     if(q){
       const all = [r.code, r.carton].concat(r.strips).join(' ').toLowerCase();
       if(all.indexOf(q) < 0) return false;
@@ -1034,65 +1004,6 @@ function pagerHTML(total){
     + '</select></div>';
 }
 
-/* 任意码流水号反查盒关系树 */
-function lookupHTML(){
-  const q = (state.code || '').toLowerCase();
-  if(!q) return '';
-  const box = BOXES.filter(function(r){
-    return r.code.toLowerCase() === q || r.carton.toLowerCase() === q
-      || r.strips.some(function(s){ return s.toLowerCase() === q; });
-  })[0];
-  if(!box){
-    return '<span class="k">反查入口</span><b>' + (state.code || '') + '</b>'
-      + '<span class="k">未匹配到盒码或箱码，请检查流水号</span>';
-  }
-  let entry = '盒码', entryText = box.code;
-  if(box.carton.toLowerCase() === q){ entry = '箱码'; entryText = box.carton; }
-  else if(box.code.toLowerCase() !== q){
-    entry = '小条包装码';
-    entryText = box.strips.filter(function(s){ return s.toLowerCase() === q; })[0] || q;
-  }
-  const hasBox = box.code !== '-';
-  const hasCarton = box.carton !== '—' && box.carton !== '-';
-  const hasStrip = box.strips.length > 0;
-  const siblings = hasCarton ? BOXES.filter(function(r){ return r.carton === box.carton; }).length : 0;
-
-  /* 反查提示：小条码看盒码关联、盒码看小条关联，箱码看盒码关联；有关联箱码则显示箱内盒数 */
-  let hint, hintCls;
-  if(entry === '小条包装码'){
-    if(hasCarton && hasBox){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
-    else if(hasBox){ hint = '已关联 未装箱'; hintCls = 'lk-half'; }
-    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
-  }else if(entry === '盒码'){
-    if(hasCarton){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
-    else if(hasStrip){ hint = '已关联 未装箱'; hintCls = 'lk-half'; }
-    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
-  }else{
-    if(hasBox){ hint = '本箱 ' + siblings + ' 盒'; hintCls = 'lk-ok'; }
-    else{ hint = '未关联 未装箱'; hintCls = 'lk-none'; }
-  }
-
-  /* 反查链路顺序：小条入口 小条→盒→箱；盒码入口 盒→箱→小条；箱码入口 箱→盒→小条 */
-  const segs = [];
-  if(entry === '小条包装码'){
-    if(hasBox) segs.push(['盒码', box.code]);
-    if(hasCarton) segs.push(['箱码', box.carton]);
-  }else if(entry === '盒码'){
-    if(hasCarton) segs.push(['箱码', box.carton]);
-    if(hasStrip) segs.push(['小条包装码', box.strips.join(' / ')]);
-  }else{
-    if(hasBox) segs.push(['盒码', box.code]);
-    if(hasStrip) segs.push(['小条包装码', box.strips.join(' / ')]);
-  }
-
-  const entryCls = entry === '盒码' ? 'tag-green' : entry === '箱码' ? 'tag-amber' : 'tag-blue';
-  return '<span class="k">反查入口</span><span class="tag ' + entryCls + '">' + entry + '</span><b>' + entryText + '</b>'
-    + segs.map(function(x){
-        return '<span class="arrow">→</span><span class="k">' + x[0] + '</span><b>' + x[1] + '</b>';
-      }).join('')
-    + '<span class="lk-hint ' + hintCls + '">' + hint + '</span>'
-    + '<button class="close-lk" data-act="clearCode" type="button">清除入口</button>';
-}
 
 function render(){
   const list = filtered();
@@ -1110,10 +1021,6 @@ function render(){
   const bc = $('#barCount');
   if(bc) bc.textContent = '共 ' + list.length + ' 盒 · ' + cartons.length + ' 箱';
   $('#pager').innerHTML = pagerHTML(list.length);
-
-  const lk = lookupHTML();
-  $('#lookup').innerHTML = lk;
-  $('#lookup').classList.toggle('show', !!lk);
 
   const wrap = $('.table-wrap');
   if(wrap && !wrap.dataset.ready){ wrap.scrollLeft = 0; wrap.dataset.ready = '1'; }
@@ -1275,8 +1182,7 @@ let pickMode = 'place';
 let pickTmp = {place:'', placeType:'', flow:[]};
 
 function pickTreeHTML(){
-  /* 当前场所按权限组限制；流经场所不受权限组限制 */
-  return (pickMode === 'place' ? scopeTree() : TREE).map(function(g){
+  return TREE.map(function(g){
     if(pickMode === 'place'){
       const onType = pickTmp.placeType === g.type;
       let h = '<div class="tree-node parent' + (onType ? ' on' : '') + '" data-type="' + g.type + '">'
@@ -1397,16 +1303,6 @@ $('#rows').addEventListener('click', function(e){
   if(btn.dataset.act === 'scan') openScan(r);
 });
 
-/* 反查入口清除 */
-$('#lookup').addEventListener('click', function(e){
-  if(e.target.closest('[data-act="clearCode"]')){
-    $('#f-code').value = '';
-    state.code = '';
-    state.page = 1;
-    render();
-  }
-});
-
 /* 分页 */
 $('#pager').addEventListener('click', function(e){
   const b = e.target.closest('.pg');
@@ -1443,7 +1339,7 @@ $('#btnReset').addEventListener('click', function(){
   $('#f-link').value = 'linked';
   state.code = ''; state.goods = ''; state.batch = '';
   state.link = 'linked';
-  /* 重置为当前权限组的默认场所 */
+  /* 重置为默认场所（全部场所） */
   const defPlace = ACCOUNTS[accountIdx].place;
   draft.place = defPlace;
   draft.placeType = '';
@@ -1531,7 +1427,7 @@ document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListene
 $('#scrim').addEventListener('click', closeAll);
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAll(); });
 
-/* 权限组切换 */
+/* 账号切换 */
 $('#accSel').addEventListener('change', function(){ applyAccount(+this.value); });
 
 applyAccount(0, true);
