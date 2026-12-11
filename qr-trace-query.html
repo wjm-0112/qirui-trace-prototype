@@ -346,6 +346,57 @@ td .tag{margin-top:0}
 .m-pager .pg[disabled]{color:#c3ccd8;cursor:not-allowed;border-color:#eef2f8}
 .m-pager .total{margin-left:auto;color:var(--muted);font-size:11.5px}
 
+/* ---------- 管理员列表 ---------- */
+.btn-success{background:#17b26a;border-color:#17b26a;color:#fff}
+.btn-success:hover{background:#12975a;border-color:#12975a;color:#fff}
+.admin-filter{display:flex;align-items:center;gap:14px;padding:18px 19px;flex-wrap:wrap}
+.admin-filter .field{flex:0 0 auto}
+.admin-filter .field > label{flex:0 0 62px}
+.admin-filter #a-key{width:240px}
+.admin-filter-actions{display:flex;gap:9px}
+.admin-table{min-width:1040px}
+.role-cell{display:inline-block;max-width:158px;white-space:normal;line-height:1.45}
+.link-danger{color:#c04a41}
+.link-danger:hover{color:#a53b33;text-decoration:underline}
+.bar .bar-left{display:flex;align-items:center;gap:10px}
+.drawer.admin{width:560px}
+.drawer-foot{padding:12px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;background:#fff}
+.form-row > label em{color:#d9534f;font-style:normal;margin-right:3px}
+.chips-read{
+  display:flex;align-items:center;gap:6px;min-height:32px;width:100%;padding:3px 9px;
+  border:1px solid #dfe6ef;border-radius:5px;background:#fff;
+}
+.chips-read .chip{display:inline-flex;align-items:center;gap:5px}
+.chips-read .arrow{margin-left:auto;color:var(--muted);font-size:9px}
+.form-tip-inline{font-size:11.5px;color:var(--muted);margin-left:10px}
+.switch{position:relative;display:inline-block;width:42px;height:22px;flex:0 0 42px}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch .slider{position:absolute;inset:0;background:#cfd8e3;border-radius:11px;transition:.2s;cursor:pointer}
+.switch .slider:before{
+  content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:#fff;border-radius:50%;
+  transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.18);
+}
+.switch input:checked + .slider{background:var(--primary)}
+.switch input:checked + .slider:before{transform:translateX(20px)}
+.switch-txt{font-size:12.5px;color:var(--text-2);margin-left:9px}
+
+/* ---------- 场景权限 ---------- */
+.scene-modal{width:760px}
+.scene-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.scene-toolbar .inp{width:200px;height:30px}
+.scene-toolbar .btn{height:30px}
+.scene-table{min-width:0}
+.add-place-modal{width:640px}
+.layered{z-index:86}
+.add-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;max-height:320px;overflow:auto}
+.add-item{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #eef3f9;
+  border-radius:6px;background:#fafcfe;font-size:12.5px;cursor:pointer;
+}
+.add-item:hover{border-color:#d6e4f6;background:#f6faff}
+.add-item input{accent-color:var(--primary);margin:0}
+.add-item .meta{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)}
+
 /* toast */
 .toast{
   position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);z-index:90;
@@ -369,7 +420,7 @@ td .tag{margin-top:0}
     <div class="side-group">
       <div class="side-item"><i>▦</i>二维码</div>
       <div class="side-sub">
-        <a class="side-link active">二维码溯源查询</a>
+        <a class="side-link active" data-page="qr">二维码溯源查询</a>
         <a class="side-link">码包装关联</a>
         <a class="side-link">包装规格配置</a>
       </div>
@@ -382,10 +433,16 @@ td .tag{margin-top:0}
       </div>
     </div>
     <div class="side-group">
-      <div class="side-item"><i>⚙</i>基础配置</div>
+      <div class="side-item"><i>⚒</i>基础配置</div>
       <div class="side-sub">
         <a class="side-link">场所管理</a>
         <a class="side-link">商品管理</a>
+      </div>
+    </div>
+    <div class="side-group">
+      <div class="side-item"><i>⚙</i>系统管理</div>
+      <div class="side-sub">
+        <a class="side-link" data-page="admin">管理员列表</a>
       </div>
     </div>
   </nav>
@@ -406,7 +463,7 @@ td .tag{margin-top:0}
     </div>
   </header>
 
-  <div class="page">
+  <div class="page" id="pageQr">
     <div class="crumb">首页<span class="sep">/</span>二维码<span class="sep">/</span><b>二维码溯源查询</b></div>
 
     <!-- 检索区 -->
@@ -427,7 +484,8 @@ td .tag{margin-top:0}
         <div class="field">
           <label>是否关联商品</label>
           <select class="inp" id="f-link">
-            <option value="linked" selected="">是</option>
+            <option value="all" selected="">全部</option>
+            <option value="linked">是</option>
             <option value="unlinked">否</option>
           </select>
         </div>
@@ -480,8 +538,51 @@ td .tag{margin-top:0}
 
       <div class="pager" id="pager"><button class="pg" data-page="0" disabled="">上一页</button><button class="pg on" data-page="1">1</button><button class="pg " data-page="2">2</button><button class="pg " data-page="3">3</button><button class="pg" data-page="2">下一页</button><div class="total">共 23 条<select id="sizeSel"><option value="10" selected="">10 条/页</option><option value="20">20 条/页</option><option value="30">30 条/页</option><option value="50">50 条/页</option></select></div></div>
     </section>
+  </div>
 
-    
+  <!-- 系统管理 · 管理员列表 -->
+  <div class="page" id="pageAdmin" style="display:none">
+    <div class="crumb">首页<span class="sep">/</span>系统管理<span class="sep">/</span><b>管理员列表</b></div>
+
+    <section class="panel">
+      <div class="admin-filter">
+        <div class="field">
+          <label>关键字</label>
+          <input class="inp" id="a-key" placeholder="用户名/昵称/手机号">
+        </div>
+        <div class="admin-filter-actions">
+          <button class="btn btn-primary" id="aSearch" type="button">搜索</button>
+          <button class="btn" id="aReset" type="button">重置</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:14px">
+      <div class="bar">
+        <div class="bar-left">
+          <button class="btn btn-success btn-sm" id="aAdd" type="button">新增管理员</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width:56px">编号</th>
+              <th style="width:110px">账户</th>
+              <th style="width:130px">昵称</th>
+              <th style="width:120px">手机号码</th>
+              <th style="width:170px">权限组</th>
+              <th style="width:76px">状态</th>
+              <th style="width:142px">添加时间</th>
+              <th style="width:92px">添加人</th>
+              <th style="width:198px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="aRows"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="aPager"></div>
+    </section>
   </div>
 </div>
 <!-- 流转信息 -->
@@ -499,15 +600,10 @@ td .tag{margin-top:0}
     <div class="lv-tabs" id="d-tabs">
       <button class="lv on" data-lv="box" type="button">盒码</button>
       <button class="lv" data-lv="carton" type="button">箱码</button>
-      <button class="lv" data-lv="strip" type="button">小条包装码</button>
     </div>
   </div>
   <div class="drawer-body">
     <div class="no-product" id="d-noprod" style="display:none">暂无产品信息</div>
-    <div class="lv-pick" id="d-pick" style="display:none">
-      <label>小条包装码</label>
-      <select class="inp" id="d-strip-sel" style="width:240px"></select>
-    </div>
     <h4 class="sec-title">溯源信息</h4>
     <div class="info-grid">
       <div><span>防伪码</span><b id="d-seal">—</b></div>
@@ -524,7 +620,6 @@ td .tag{margin-top:0}
 <div class="modal" id="modal" aria-hidden="true">
   <div class="modal-head">
     <h3>查询记录</h3>
-    <span class="sub" id="m-sub">HCAA0190303</span>
     <button class="close" data-close="" type="button">✕</button>
   </div>
   <div class="modal-body" id="m-body"></div>
@@ -586,6 +681,124 @@ td .tag{margin-top:0}
   </div>
 </div>
 
+<!-- 修改管理员 -->
+<aside class="drawer admin" id="adminDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="row1">
+      <h3 id="adTitle">修改管理员</h3>
+      <button class="close" data-close="" type="button">✕</button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div class="form-row">
+      <label><em>*</em>账户</label>
+      <input class="inp" id="ad-acc" placeholder="请输入登录账户">
+    </div>
+    <div class="form-row">
+      <label><em>*</em>用户昵称</label>
+      <input class="inp" id="ad-nick" placeholder="请输入用户昵称">
+    </div>
+    <div class="form-row">
+      <label><em>*</em>手机号码</label>
+      <input class="inp" id="ad-phone" placeholder="请输入手机号码">
+    </div>
+    <div class="form-row">
+      <label>层级权限</label>
+      <select class="inp" id="ad-level">
+        <option>全部</option>
+        <option>工厂</option>
+        <option>经销商</option>
+        <option>商家</option>
+        <option>线下场所</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label><em>*</em>权限组</label>
+      <div class="chips-read" id="ad-roles"></div>
+    </div>
+    <div class="form-row">
+      <label>状态</label>
+      <label class="switch"><input type="checkbox" id="ad-status" checked=""><span class="slider"></span></label>
+      <span class="switch-txt" id="ad-statusText">正常</span>
+    </div>
+    <div class="form-row">
+      <label>场景权限</label>
+      <button class="btn btn-sm" id="adSceneBtn" type="button">管理场景权限</button>
+      <span class="form-tip-inline" id="ad-sceneCnt">当前账号已授权 0 个场所</span>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn" data-close="" type="button">取消</button>
+    <button class="btn btn-primary" id="adSave" type="button">确定</button>
+  </div>
+</aside>
+
+<!-- 场景权限列表 -->
+<div class="modal scene-modal" id="sceneModal" aria-hidden="true">
+  <div class="modal-head">
+    <h3>场景权限</h3>
+    <span class="sub" id="sceneSub">—</span>
+    <button class="close" id="scClose" type="button">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="scene-toolbar">
+      <input class="inp" id="sc-key" placeholder="场所编号/场所名称">
+      <select class="inp" id="sc-type" style="width:132px">
+        <option value="">全部类别</option>
+        <option>工厂</option>
+        <option>经销商</option>
+        <option>商家</option>
+        <option>线下场所</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="scSearch" type="button">搜索</button>
+      <button class="btn btn-sm" id="scReset" type="button">重置</button>
+      <button class="btn btn-success btn-sm" id="scAdd" type="button" style="margin-left:auto">添加场所</button>
+    </div>
+    <table class="scan-table scene-table">
+      <thead>
+        <tr>
+          <th class="idx">序号</th>
+          <th>场所编号</th>
+          <th>场所名称</th>
+          <th>所属类别</th>
+          <th style="width:124px">操作</th>
+        </tr>
+      </thead>
+      <tbody id="scRows"></tbody>
+    </table>
+    <div class="m-pager"><span class="total" id="scTotal">共 0 个场所</span></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-primary" id="scOk" type="button">完成</button>
+  </div>
+</div>
+
+<!-- 添加场所 -->
+<div class="modal add-place-modal layered" id="addPlaceModal" aria-hidden="true">
+  <div class="modal-head">
+    <h3>添加场所</h3>
+    <span class="sub">从系统全部场所中勾选</span>
+    <button class="close" id="adpClose" type="button">✕</button>
+  </div>
+  <div class="modal-body"><div class="add-list" id="addList"></div></div>
+  <div class="modal-foot">
+    <button class="btn" id="adpCancel" type="button">取消</button>
+    <button class="btn btn-primary" id="adpOk" type="button">确定</button>
+  </div>
+</div>
+
+<!-- 场所详情 -->
+<div class="modal narrow layered" id="placeDetailModal" aria-hidden="true">
+  <div class="modal-head">
+    <h3>场所详情</h3>
+    <button class="close" id="pdClose" type="button">✕</button>
+  </div>
+  <div class="modal-body"><div class="info-grid" id="pdBody" style="grid-template-columns:1fr"></div></div>
+  <div class="modal-foot">
+    <button class="btn" id="pdOk" type="button">关闭</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script>
 /* ---------------- 基础数据 ---------------- */
@@ -638,8 +851,18 @@ function B(code, carton, scans, o){
     unbind:o.unbind || null,
     scrap:!!o.scrap,
     transit:o.transit || null,
-    linked:o.linked !== false
+    linked:o.linked !== false,
+    created:o.created || createdAt(SEQ)
   };
+}
+
+/* 二维码创建时间：列表按创建时间从近至远排列 */
+function createdAt(i){
+  const t = new Date(2026, 10, 30, 8, 0, 0);
+  t.setMinutes(t.getMinutes() + ((i * 7919) % (7 * 24 * 60)));
+  const p = function(n){ return n < 10 ? '0' + n : '' + n; };
+  return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate())
+    + ' ' + p(t.getHours()) + ':' + p(t.getMinutes()) + ':00';
 }
 
 const BOXES = [
@@ -735,10 +958,9 @@ const BOXES = [
   B('-','—',0,{product:null,place:null,batch:null,linked:false,stripCodes:['TCAA019040002']})
 ];
 
-/* 打乱展示顺序，让首页同时出现不同场所、不同规格、不同关联状态的数据 */
+/* 列表排序：按二维码创建时间从近至远（B() 已为每条数据写入 created 字段） */
 BOXES.sort(function(a, b){
-  const ha = (a.idx * 7919) % 101, hb = (b.idx * 7919) % 101;
-  return ha - hb || a.idx - b.idx;
+  return a.created < b.created ? 1 : a.created > b.created ? -1 : a.idx - b.idx;
 });
 
 /* 流转路径：工厂 → 经销商 → 商家 → 线下场所；工厂之间不转移，无移库操作 */
@@ -856,15 +1078,11 @@ function levelFlow(r, lv){
   if(r.strips.length && lv !== 'carton' && r.code !== '-'){
     list.push({title:'包装关联（小条包装码&盒码）', rows:[['关联记录编号','PCI17966241974400' + (120 + r.idx)],['关联时间','2026-12-07 15:27:20'],['关联盒码', r.code === '-' ? '—' : r.code],['操作场所',r.origin || '祈瑞'],['操作人',PEOPLE[r.origin] || '王工']]});
   }
-  if(lv === 'strip' && !r.strips.length){
-    return [{title:'包装关联（小条包装码&盒码）', rows:[['关联记录编号','—'],['关联时间','—'],['关联盒码','—'],['操作场所','—'],['操作人','—']]}];
-  }
-  if(r.linked && lv !== 'strip'){
+  if(r.linked){
     list.push({title:'包装关联（盒码&箱码）', rows:[['关联记录编号','PC17966241974400123'],['关联时间','2026-12-07 15:27:20'],['关联箱码', r.carton],['操作场所',r.origin || '祈瑞'],['操作人',PEOPLE[r.origin] || '王工']]});
   }
   if(!r.linked) return list;
   list.push(inbound);
-  if(lv === 'strip') return list;
   r.flow.forEach(function(e){
     if(e.kind === '关联') return;
     if(e.kind === '入库' && e.place === (r.origin || '祈瑞')) return;
@@ -897,7 +1115,7 @@ BOXES.forEach(function(r){ r.records = scanLogs(r); r.scans = r.baseScans; });
 <script>
 /* ---------------- 检索与渲染 ---------------- */
 const state = {
-  page:1, size:10, code:'', goods:'', batch:'', link:'linked',
+  page:1, size:10, code:'', goods:'', batch:'', link:'all',
   place:'', placeType:'', flowPlaces:[]
 };
 /* 筛选草稿：场所选择先入草稿，点击「搜索」才写入 state 并检索 */
@@ -919,14 +1137,14 @@ function applyAccount(idx, silent){
   state.place = a.place;
   state.placeType = '';
   state.flowPlaces = [];
-  state.code = ''; state.goods = ''; state.batch = ''; state.link = 'linked';
+  state.code = ''; state.goods = ''; state.batch = ''; state.link = 'all';
   state.page = 1;
   draft.place = a.place;
   draft.placeType = '';
   draft.flow = [];
   ['#f-code','#f-goods','#f-batch'].forEach(function(s){ const el = $(s); if(el) el.value = ''; });
   const lk = $('#f-link');
-  if(lk) lk.value = 'linked';
+  if(lk) lk.value = 'all';
   $('#accAvatar').textContent = a.initial;
   syncPlaceText();
   syncFlowText();
@@ -1026,46 +1244,29 @@ function render(){
   if(wrap && !wrap.dataset.ready){ wrap.scrollLeft = 0; wrap.dataset.ready = '1'; }
 }
 
-/* ---------------- 流转抽屉（盒码 / 箱码 / 小条包装码） ---------------- */
-let drawerRow = null, drawerLv = 'box', drawerStrip = 0;
+/* ---------------- 流转抽屉（盒码 / 箱码） ---------------- */
+let drawerRow = null, drawerLv = 'box';
 
 function renderDrawer(){
   const r = drawerRow;
   if(!r) return;
   const linked = r.linked;
-  const hasStrips = r.strips.length > 0;
   const hasCarton = r.carton !== '—' && r.carton !== '-';
 
-  /* 无小条包装码时不展示对应页签 */
-  const stripTab = $('#d-tabs').querySelector('[data-lv="strip"]');
+  /* 无箱码时不展示箱码页签 */
   const cartonTab = $('#d-tabs').querySelector('[data-lv="carton"]');
-  if(stripTab) stripTab.style.display = hasStrips ? '' : 'none';
   if(cartonTab) cartonTab.style.display = hasCarton ? '' : 'none';
-  if(drawerLv === 'strip' && !hasStrips) drawerLv = 'box';
   if(drawerLv === 'carton' && !hasCarton) drawerLv = 'box';
 
   $('#d-noprod').style.display = linked ? 'none' : 'block';
   $('#d-batch-cell').style.display = linked ? 'flex' : 'none';
   document.querySelector('.drawer-head .sub').style.display = linked ? 'flex' : 'none';
-  /* 未关联但已完成小条&盒关联时，可切换盒码/小条包装码页签 */
-  const canTabs = linked || (hasStrips && r.code !== '-');
-  $('#d-tabs').style.display = canTabs ? 'flex' : 'none';
+  /* 无产品信息时不展示码页签 */
+  $('#d-tabs').style.display = linked ? 'flex' : 'none';
 
   if(linked) $('#d-batch').textContent = r.batch || '-';
-  $('#d-pick').style.display = (drawerLv === 'strip' && hasStrips) ? 'flex' : 'none';
 
-  if(drawerLv === 'strip' && hasStrips){
-    const sel = $('#d-strip-sel');
-    if(sel.dataset.for !== String(r.idx)){
-      sel.innerHTML = r.strips.map(function(s, i){
-        return '<option value="' + i + '">' + s + '</option>';
-      }).join('');
-      sel.dataset.for = String(r.idx);
-    }
-    if(drawerStrip > r.strips.length - 1) drawerStrip = 0;
-    sel.value = String(drawerStrip);
-    $('#d-seal').textContent = r.strips[drawerStrip];
-  }else if(drawerLv === 'carton' && hasCarton){
+  if(drawerLv === 'carton' && hasCarton){
     $('#d-seal').textContent = r.carton;
   }else if(r.code !== '-'){
     $('#d-seal').textContent = r.code;
@@ -1092,8 +1293,6 @@ function renderDrawer(){
 function openDrawer(r){
   drawerRow = r;
   drawerLv = 'box';
-  drawerStrip = 0;
-  $('#d-strip-sel').dataset.for = '';
   $('#d-product').textContent = r.product || '未关联商品';
   $('#d-spec').textContent = r.spec;
   renderDrawer();
@@ -1140,8 +1339,6 @@ function renderScan(){
     + '<button class="pg" data-mpage="' + (scanPage + 1) + '" ' + (scanPage === pages ? 'disabled' : '') + ' type="button">下一页</button>'
     + '<span class="total">共 ' + logs.length + ' 条 · 10 条/页</span></div>';
 
-  $('#m-sub').textContent = r.code !== '-' ? r.code
-    : (r.carton !== '—' ? r.carton : r.strips.join(' / '));
   $('#m-body').innerHTML = logs.length ? table + pager : '<div class="scan-empty">该二维码暂无 PDA 扫码查询记录</div>';
 }
 
@@ -1160,10 +1357,18 @@ function closeAll(){
   $('#modal').classList.remove('show');
   $('#specModal').classList.remove('show');
   $('#placePick').classList.remove('show');
+  $('#adminDrawer').classList.remove('show');
+  $('#sceneModal').classList.remove('show');
+  $('#addPlaceModal').classList.remove('show');
+  $('#placeDetailModal').classList.remove('show');
   $('#drawer').setAttribute('aria-hidden', 'true');
   $('#modal').setAttribute('aria-hidden', 'true');
   $('#specModal').setAttribute('aria-hidden', 'true');
   $('#placePick').setAttribute('aria-hidden', 'true');
+  $('#adminDrawer').setAttribute('aria-hidden', 'true');
+  $('#sceneModal').setAttribute('aria-hidden', 'true');
+  $('#addPlaceModal').setAttribute('aria-hidden', 'true');
+  $('#placeDetailModal').setAttribute('aria-hidden', 'true');
 }
 
 let toastTimer;
@@ -1336,9 +1541,9 @@ function doSearch(){
 $('#btnSearch').addEventListener('click', doSearch);
 $('#btnReset').addEventListener('click', function(){
   ['#f-code','#f-goods','#f-batch'].forEach(function(s){ $(s).value = ''; });
-  $('#f-link').value = 'linked';
+  $('#f-link').value = 'all';
   state.code = ''; state.goods = ''; state.batch = '';
-  state.link = 'linked';
+  state.link = 'all';
   /* 重置为默认场所（全部场所） */
   const defPlace = ACCOUNTS[accountIdx].place;
   draft.place = defPlace;
@@ -1362,12 +1567,6 @@ $('#d-tabs').addEventListener('click', function(e){
   const b = e.target.closest('.lv');
   if(!b) return;
   drawerLv = b.dataset.lv;
-  drawerStrip = 0;
-  renderDrawer();
-});
-/* 小条包装码：单独选择流水号，防伪码只显示一条 */
-$('#d-strip-sel').addEventListener('change', function(){
-  drawerStrip = +this.value;
   renderDrawer();
 });
 
@@ -1431,6 +1630,336 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAl
 $('#accSel').addEventListener('change', function(){ applyAccount(+this.value); });
 
 applyAccount(0, true);
+</script>
+<script>
+/* ---------------- 系统管理 · 管理员列表 ---------------- */
+/* 系统内全部场所（四类），用于场景权限授权 */
+const SCENE_PLACES = [
+  {code:'SC-FAC-001', name:'祈瑞', type:'工厂', owner:'王工', phone:'13800001001', addr:'广东省深圳市龙华区观澜街道祈瑞工业园'},
+  {code:'SC-FAC-002', name:'祈瑞华南厂', type:'工厂', owner:'陈工', phone:'13800001002', addr:'广东省东莞市松山湖园区'},
+  {code:'SC-DLR-001', name:'深圳健安', type:'经销商', owner:'王嘉铭', phone:'13800002001', addr:'广东省深圳市宝安区福永物流园'},
+  {code:'SC-DLR-002', name:'广州顺达', type:'经销商', owner:'刘经', phone:'13800002002', addr:'广东省广州市白云区太和物流园'},
+  {code:'SC-SHP-001', name:'深圳天虹', type:'商家', owner:'李商', phone:'13800003001', addr:'广东省深圳市南山区天虹商场'},
+  {code:'SC-SHP-002', name:'东莞永辉', type:'商家', owner:'周超', phone:'13800003002', addr:'广东省东莞市南城永辉超市'},
+  {code:'SC-OFF-001', name:'天虹专柜', type:'线下场所', owner:'张晓', phone:'13800004001', addr:'深圳市南山区天虹商场一层专柜'},
+  {code:'SC-OFF-002', name:'永辉专柜', type:'线下场所', owner:'赵敏', phone:'13800004002', addr:'东莞市南城永辉超市二层专柜'}
+];
+function pByCode(code){
+  return SCENE_PLACES.filter(function(p){ return p.code === code; })[0] || null;
+}
+
+const ALL_SCENES = SCENE_PLACES.map(function(p){ return p.code; });
+const ADMINS = [
+  {id:1, acc:'admin', nick:'系统管理员', phone:'18866668887', roles:'系统管理员', status:1, addTime:'2019/10/10 13:41', adder:'root', level:'全部', scenes:ALL_SCENES.slice()},
+  {id:2, acc:'websocket', nick:'测试小用户', phone:'18866668886', roles:'访问游客', status:1, addTime:'2021/06/05 01:31', adder:'root', level:'全部', scenes:['SC-DLR-001']},
+  {id:3, acc:'Face', nick:'Face', phone:'13264727726', roles:'系统管理员', status:1, addTime:'2025/10/30 10:21', adder:'admin', level:'全部', scenes:ALL_SCENES.slice()},
+  {id:4, acc:'森', nick:'LBJ', phone:'13316861558', roles:'系统管理员', status:1, addTime:'2025/10/31 08:51', adder:'admin', level:'全部', scenes:['SC-FAC-001','SC-DLR-001']},
+  {id:5, acc:'cp', nick:'陈敬平', phone:'18129876207', roles:'访问游客', status:1, addTime:'2025/11/24 09:07', adder:'admin', level:'全部', scenes:['SC-SHP-001','SC-OFF-001']},
+  {id:6, acc:'swh', nick:'苏伟豪', phone:'13202029354', roles:'系统管理员', status:1, addTime:'2025/11/24 14:16', adder:'admin', level:'全部', scenes:['SC-FAC-001','SC-FAC-002']},
+  {id:7, acc:'wujiaxing', nick:'wujiaxing', phone:'13316861798', roles:'系统管理员', status:1, addTime:'2025/11/25 09:07', adder:'admin', level:'全部', scenes:ALL_SCENES.slice()},
+  {id:8, acc:'gc', nick:'gc', phone:'13316861798', roles:'系统管理员', status:1, addTime:'2025/12/10 11:57', adder:'wujiaxing', level:'全部', scenes:['SC-FAC-001','SC-DLR-001','SC-SHP-001']},
+  {id:9, acc:'jxs', nick:'jxs', phone:'13316861798', roles:'经销商管理员', status:1, addTime:'2025/12/10 13:53', adder:'wujiaxing', level:'经销商', scenes:['SC-DLR-001','SC-DLR-002']},
+  {id:10, acc:'异类', nick:'异类', phone:'18000000000', roles:'系统管理员、测试单一权限', status:1, addTime:'2025/12/16 16:37', adder:'admin', level:'全部', scenes:['SC-FAC-001']},
+  {id:11, acc:'qirui01', nick:'祈瑞质管', phone:'13900001111', roles:'工厂管理员', status:1, addTime:'2025/12/11 09:12', adder:'admin', level:'工厂', scenes:['SC-FAC-001']},
+  {id:12, acc:'qirui02', nick:'祈瑞华南厂操作员', phone:'13900001112', roles:'工厂操作员', status:1, addTime:'2025/12/11 09:20', adder:'admin', level:'工厂', scenes:['SC-FAC-002']},
+  {id:13, acc:'jianan01', nick:'健安仓管', phone:'13900002221', roles:'经销商管理员', status:1, addTime:'2025/12/12 10:05', adder:'admin', level:'经销商', scenes:['SC-DLR-001']},
+  {id:14, acc:'jianan02', nick:'健安验收员', phone:'13900002222', roles:'经销商操作员', status:0, addTime:'2025/12/12 10:18', adder:'admin', level:'经销商', scenes:['SC-DLR-001']},
+  {id:15, acc:'sunamart', nick:'天虹运营', phone:'13900003331', roles:'商家管理员', status:1, addTime:'2025/12/13 14:26', adder:'admin', level:'商家', scenes:['SC-SHP-001']},
+  {id:16, acc:'yonghui', nick:'永辉运营', phone:'13900003332', roles:'商家管理员', status:1, addTime:'2025/12/13 15:02', adder:'admin', level:'商家', scenes:['SC-SHP-002']},
+  {id:17, acc:'counter01', nick:'天虹专柜店员', phone:'13900004441', roles:'线下场所操作员', status:1, addTime:'2025/12/14 09:44', adder:'admin', level:'线下场所', scenes:['SC-OFF-001']},
+  {id:18, acc:'counter02', nick:'永辉专柜店员', phone:'13900004442', roles:'线下场所操作员', status:0, addTime:'2025/12/14 10:11', adder:'admin', level:'线下场所', scenes:['SC-OFF-002']},
+  {id:19, acc:'audit01', nick:'质量审计', phone:'13900005551', roles:'访问游客', status:1, addTime:'2025/12/15 11:30', adder:'admin', level:'全部', scenes:['SC-FAC-001','SC-FAC-002','SC-DLR-001']},
+  {id:20, acc:'pda01', nick:'一号手持机', phone:'13900006661', roles:'扫码查询员', status:1, addTime:'2025/12/15 16:08', adder:'admin', level:'全部', scenes:['SC-SHP-001','SC-OFF-001']},
+  {id:21, acc:'pda02', nick:'二号手持机', phone:'13900006662', roles:'扫码查询员', status:1, addTime:'2025/12/15 16:09', adder:'admin', level:'全部', scenes:['SC-SHP-002','SC-OFF-002']},
+  {id:22, acc:'test01', nick:'联调测试', phone:'13900007771', roles:'访问游客', status:0, addTime:'2025/12/16 09:35', adder:'admin', level:'全部', scenes:[]}
+];
+
+let aPage = 1, aSize = 10, aKey = '';
+let aEditing = null, aDirty = [];
+let scKey = '', scType = '';
+
+function aFiltered(){
+  const k = aKey.toLowerCase();
+  return ADMINS.filter(function(r){
+    if(!k) return true;
+    return (r.acc + ' ' + r.nick + ' ' + r.phone).toLowerCase().indexOf(k) > -1;
+  });
+}
+
+function renderAdmins(){
+  const list = aFiltered();
+  const pages = Math.max(1, Math.ceil(list.length / aSize));
+  if(aPage > pages) aPage = pages;
+  const rows = list.slice((aPage - 1) * aSize, aPage * aSize);
+
+  $('#aRows').innerHTML = rows.length ? rows.map(function(r, i){
+    const st = r.status === 1
+      ? '<span class="tag tag-green">正常</span>'
+      : '<span class="tag tag-gray">停用</span>';
+    return '<tr>'
+      + '<td class="idx">' + ((aPage - 1) * aSize + i + 1) + '</td>'
+      + '<td><span class="code">' + r.acc + '</span></td>'
+      + '<td>' + r.nick + '</td>'
+      + '<td><span class="code">' + r.phone + '</span></td>'
+      + '<td><span class="role-cell">' + r.roles + '</span></td>'
+      + '<td>' + st + '</td>'
+      + '<td class="scans">' + r.addTime + '</td>'
+      + '<td>' + r.adder + '</td>'
+      + '<td><div class="ops">'
+        + '<button class="link" data-act="edit" data-id="' + r.id + '" type="button">编辑</button><span class="sep"></span>'
+        + '<button class="link" data-act="pwd" data-id="' + r.id + '" type="button">重置密码</button><span class="sep"></span>'
+        + '<button class="link link-danger" data-act="del" data-id="' + r.id + '" type="button">删除</button>'
+      + '</div></td></tr>';
+  }).join('') : '<tr><td colspan="9"><div class="empty"><b>暂无管理员数据</b>请调整关键字后重试</div></td></tr>';
+
+  let pg = '<button class="pg" data-apage="' + (aPage - 1) + '" ' + (aPage === 1 ? 'disabled' : '') + ' type="button">上一页</button>';
+  for(let p = 1; p <= pages; p++){
+    pg += '<button class="pg ' + (p === aPage ? 'on' : '') + '" data-apage="' + p + '" type="button">' + p + '</button>';
+  }
+  pg += '<button class="pg" data-apage="' + (aPage + 1) + '" ' + (aPage === pages ? 'disabled' : '') + ' type="button">下一页</button>';
+  pg += '<div class="total">共 ' + list.length + ' 条<select id="aSizeSel">'
+    + [10, 20, 30, 50].map(function(n){
+        return '<option value="' + n + '" ' + (n === aSize ? 'selected' : '') + '>' + n + ' 条/页</option>';
+      }).join('')
+    + '</select></div>';
+  $('#aPager').innerHTML = pg;
+}
+
+/* 页面切换 */
+function switchPage(p){
+  $('#pageQr').style.display = p === 'qr' ? '' : 'none';
+  $('#pageAdmin').style.display = p === 'admin' ? '' : 'none';
+  document.querySelectorAll('.side-link').forEach(function(a){
+    a.classList.toggle('active', a.dataset.page === p);
+  });
+  $('.crumb-inline').innerHTML = p === 'admin'
+    ? '系统管理<span class="sep">/</span><span>管理员列表</span>'
+    : '二维码<span class="sep">/</span><span>二维码溯源查询</span>';
+  closeAll();
+  if(p === 'admin') renderAdmins();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.side-link').forEach(function(a){
+  if(!a.dataset.page) return;
+  a.addEventListener('click', function(){ switchPage(a.dataset.page); });
+});
+
+/* 修改/新增管理员抽屉 */
+function syncAdStatus(){
+  $('#ad-statusText').textContent = $('#ad-status').checked ? '正常' : '停用';
+}
+function syncSceneCnt(){
+  $('#ad-sceneCnt').textContent = '当前账号已授权 ' + aDirty.length + ' 个场所';
+}
+function openAdminDrawer(id){
+  const r = ADMINS.filter(function(x){ return x.id === id; })[0] || null;
+  aEditing = r;
+  $('#adTitle').textContent = r ? '修改管理员' : '新增管理员';
+  $('#ad-acc').value = r ? r.acc : '';
+  $('#ad-nick').value = r ? r.nick : '';
+  $('#ad-phone').value = r ? r.phone : '';
+  $('#ad-level').value = r ? r.level : '全部';
+  $('#ad-roles').innerHTML = '<span class="chip">' + (r ? r.roles : '访问游客') + ' ×</span><span class="arrow">▼</span>';
+  $('#ad-status').checked = r ? r.status === 1 : true;
+  syncAdStatus();
+  aDirty = r ? r.scenes.slice() : [];
+  syncSceneCnt();
+  $('#scrim').classList.add('show');
+  $('#adminDrawer').classList.add('show');
+  $('#adminDrawer').setAttribute('aria-hidden', 'false');
+}
+
+$('#aRows').addEventListener('click', function(e){
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const id = +b.dataset.id;
+  const r = ADMINS.filter(function(x){ return x.id === id; })[0];
+  if(!r) return;
+  if(b.dataset.act === 'edit') openAdminDrawer(id);
+  if(b.dataset.act === 'pwd') toast('已重置「' + r.acc + '」的登录密码（示意）');
+  if(b.dataset.act === 'del'){
+    ADMINS.splice(ADMINS.indexOf(r), 1);
+    renderAdmins();
+    toast('已删除管理员：' + r.acc);
+  }
+});
+
+$('#aPager').addEventListener('click', function(e){
+  const b = e.target.closest('.pg');
+  if(!b || b.disabled) return;
+  aPage = +b.dataset.apage;
+  renderAdmins();
+});
+$('#aPager').addEventListener('change', function(e){
+  if(e.target.id === 'aSizeSel'){
+    aSize = +e.target.value;
+    aPage = 1;
+    renderAdmins();
+  }
+});
+
+$('#aSearch').addEventListener('click', function(){
+  aKey = $('#a-key').value.trim();
+  aPage = 1;
+  renderAdmins();
+  toast(aKey ? '检索完成，命中 ' + aFiltered().length + ' 个管理员' : '已清空关键字');
+});
+$('#aReset').addEventListener('click', function(){
+  $('#a-key').value = '';
+  aKey = '';
+  aPage = 1;
+  renderAdmins();
+  toast('已重置检索条件');
+});
+$('#a-key').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('#aSearch').click(); });
+$('#aAdd').addEventListener('click', function(){ openAdminDrawer(0); });
+$('#ad-status').addEventListener('change', syncAdStatus);
+
+/* 场景权限列表 */
+function renderScene(){
+  const k = scKey.toLowerCase();
+  const list = aDirty.map(pByCode).filter(function(p){
+    if(!p) return false;
+    if(scType && p.type !== scType) return false;
+    if(k && (p.code + ' ' + p.name).toLowerCase().indexOf(k) < 0) return false;
+    return true;
+  });
+  $('#scRows').innerHTML = list.length ? list.map(function(p, i){
+    return '<tr>'
+      + '<td class="idx">' + (i + 1) + '</td>'
+      + '<td><span class="code">' + p.code + '</span></td>'
+      + '<td>' + p.name + '</td>'
+      + '<td><span class="tag tag-gray">' + p.type + '</span></td>'
+      + '<td><div class="ops">'
+        + '<button class="link" data-sp="detail" data-code="' + p.code + '" type="button">详情</button><span class="sep"></span>'
+        + '<button class="link link-danger" data-sp="del" data-code="' + p.code + '" type="button">删除</button>'
+      + '</div></td></tr>';
+  }).join('') : '<tr><td colspan="5"><div class="scan-empty">该账号暂无场所权限，请点击「添加场所」</div></td></tr>';
+  $('#scTotal').textContent = '共 ' + list.length + ' 个场所（当前账号已授权 ' + aDirty.length + ' 个）';
+  $('#sceneSub').textContent = ($('#ad-acc').value || '当前账号') + ' · ' + aDirty.length + ' 个场所';
+}
+
+function openScene(){
+  scKey = ''; scType = '';
+  $('#sc-key').value = '';
+  $('#sc-type').value = '';
+  renderScene();
+  $('#sceneModal').classList.add('show');
+  $('#sceneModal').setAttribute('aria-hidden', 'false');
+}
+function closeScene(){
+  $('#sceneModal').classList.remove('show');
+  $('#sceneModal').setAttribute('aria-hidden', 'true');
+}
+$('#adSceneBtn').addEventListener('click', openScene);
+$('#scClose').addEventListener('click', closeScene);
+$('#scOk').addEventListener('click', function(){ closeScene(); syncSceneCnt(); });
+$('#scSearch').addEventListener('click', function(){
+  scKey = $('#sc-key').value.trim();
+  scType = $('#sc-type').value;
+  renderScene();
+});
+$('#scReset').addEventListener('click', function(){
+  $('#sc-key').value = ''; $('#sc-type').value = '';
+  scKey = ''; scType = '';
+  renderScene();
+});
+$('#sc-key').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('#scSearch').click(); });
+$('#sc-type').addEventListener('change', function(){ $('#scSearch').click(); });
+
+$('#scRows').addEventListener('click', function(e){
+  const b = e.target.closest('[data-sp]');
+  if(!b) return;
+  const code = b.dataset.code;
+  if(b.dataset.sp === 'del'){
+    const i = aDirty.indexOf(code);
+    if(i > -1) aDirty.splice(i, 1);
+    renderScene();
+    toast('已移除场所：' + code);
+  }else{
+    openPlaceDetail(code);
+  }
+});
+
+/* 添加场所：从系统全部场所中勾选 */
+function openAddPlace(){
+  const rest = SCENE_PLACES.filter(function(p){ return aDirty.indexOf(p.code) < 0; });
+  $('#addList').innerHTML = rest.length ? rest.map(function(p){
+    return '<label class="add-item"><input type="checkbox" value="' + p.code + '"><span>' + p.name + '</span>'
+      + '<span class="meta">' + p.code + '</span></label>';
+  }).join('') : '<div class="scan-empty" style="grid-column:1/-1">系统内全部场所均已授权</div>';
+  $('#addPlaceModal').classList.add('show');
+  $('#addPlaceModal').setAttribute('aria-hidden', 'false');
+}
+function closeAddPlace(){
+  $('#addPlaceModal').classList.remove('show');
+  $('#addPlaceModal').setAttribute('aria-hidden', 'true');
+}
+$('#scAdd').addEventListener('click', openAddPlace);
+$('#adpClose').addEventListener('click', closeAddPlace);
+$('#adpCancel').addEventListener('click', closeAddPlace);
+$('#adpOk').addEventListener('click', function(){
+  const codes = Array.prototype.slice.call($('#addList').querySelectorAll('input:checked')).map(function(i){ return i.value; });
+  if(!codes.length){ toast('请至少勾选一个场所'); return; }
+  codes.forEach(function(c){ if(aDirty.indexOf(c) < 0) aDirty.push(c); });
+  closeAddPlace();
+  renderScene();
+  syncSceneCnt();
+  toast('已添加 ' + codes.length + ' 个场所');
+});
+
+/* 场所详情 */
+function openPlaceDetail(code){
+  const p = pByCode(code);
+  if(!p) return;
+  $('#pdBody').innerHTML = [
+    ['场所编号', p.code], ['场所名称', p.name], ['所属类别', p.type],
+    ['负责人', p.owner], ['联系电话', p.phone], ['场所地址', p.addr]
+  ].map(function(r){
+    return '<div><span>' + r[0] + '</span><b class="txt">' + r[1] + '</b></div>';
+  }).join('');
+  $('#placeDetailModal').classList.add('show');
+  $('#placeDetailModal').setAttribute('aria-hidden', 'false');
+}
+function closePlaceDetail(){
+  $('#placeDetailModal').classList.remove('show');
+  $('#placeDetailModal').setAttribute('aria-hidden', 'true');
+}
+$('#pdClose').addEventListener('click', closePlaceDetail);
+$('#pdOk').addEventListener('click', closePlaceDetail);
+
+/* 保存 */
+$('#adSave').addEventListener('click', function(){
+  const acc = $('#ad-acc').value.trim();
+  const nick = $('#ad-nick').value.trim();
+  const phone = $('#ad-phone').value.trim();
+  if(!acc || !nick || !phone){ toast('请完整填写账户、用户昵称、手机号码'); return; }
+  const isNew = !aEditing;
+  const data = {
+    acc:acc, nick:nick, phone:phone,
+    level:$('#ad-level').value,
+    status:$('#ad-status').checked ? 1 : 0,
+    scenes:aDirty.slice()
+  };
+  if(aEditing){
+    Object.keys(data).forEach(function(k){ aEditing[k] = data[k]; });
+  }else{
+    const d = new Date();
+    const p2 = function(n){ return n < 10 ? '0' + n : '' + n; };
+    ADMINS.unshift({
+      id:Math.max.apply(null, ADMINS.map(function(x){ return x.id; })) + 1,
+      roles:'访问游客',
+      addTime:d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()),
+      adder:'admin'
+    });
+    Object.keys(data).forEach(function(k){ ADMINS[0][k] = data[k]; });
+    aPage = 1;
+  }
+  closeAll();
+  aEditing = null;
+  renderAdmins();
+  toast(isNew ? '已新增管理员：' + acc : '已保存管理员：' + acc);
+});
 </script>
 
 
